@@ -81,8 +81,14 @@ void main() {
     });
 
     test('limits the number of messages', () {
+      final turns = [
+        for (var turn = 0; turn < 10; turn++) ...[
+          user('q$turn'),
+          assistant('a$turn'),
+        ],
+      ];
       final history = buildChatHistory(
-        [for (var turn = 0; turn < 10; turn++) ...[user('q$turn'), assistant('a$turn')],
+        turns,
         systemPrompt: prompt,
         maxMessages: 4,
       );

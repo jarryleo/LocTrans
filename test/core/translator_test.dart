@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:llamadart/llamadart.dart';
 import 'package:loctrans/core/languages.dart';
 import 'package:loctrans/core/translator.dart';
 
