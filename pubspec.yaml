@@ -19,7 +19,8 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.9.0
+  # llamadart 0.24.x requires Dart >=3.10.7.
+  sdk: ^3.10.7
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -34,6 +35,14 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
+  # On-device LLM inference (llama.cpp) for the GGUF model.
+  llamadart: ^0.24.0
+  # Resolves the app-support directory where the model file is stored.
+  path_provider: ^2.1.6
+  # Remembers the target language and theme mode.
+  shared_preferences: ^2.5.6
+  # Joins the model cache path the same way on every platform.
+  path: ^1.9.0
 
 dev_dependencies:
   flutter_test:
@@ -45,6 +54,13 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^5.0.0
+
+# LocTrans only runs GGUF models, so ship the llama.cpp runtime alone and
+# leave the LiteRT-LM runtime out of the native bundles.
+hooks:
+  user_defines:
+    llamadart:
+      llamadart_native_runtimes: [llama_cpp]
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
