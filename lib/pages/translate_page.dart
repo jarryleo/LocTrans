@@ -63,12 +63,10 @@ class _TranslatePageState extends State<TranslatePage> {
 
   @override
   Widget build(BuildContext context) {
-    return PageFrame(
-      child: ContentColumn(
-        builder: (context, viewportHeight) => ListenableBuilder(
-          listenable: _changes,
-          builder: (context, _) => _buildContent(context, viewportHeight),
-        ),
+    return ContentColumn(
+      builder: (context, viewportHeight) => ListenableBuilder(
+        listenable: _changes,
+        builder: (context, _) => _buildContent(context, viewportHeight),
       ),
     );
   }
@@ -96,7 +94,7 @@ class _TranslatePageState extends State<TranslatePage> {
           onPaste: _paste,
           onTranslate: _translate,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
         _Controls(
           model: model,
           translate: translate,
@@ -110,7 +108,7 @@ class _TranslatePageState extends State<TranslatePage> {
           translate: translate,
           // Leave the room the rest of the page needs, so the translation
           // fills a tall window without pushing anything off a short one.
-          minHeight: (viewportHeight - 440).clamp(180.0, 520.0),
+          minHeight: (viewportHeight - 460).clamp(180.0, 520.0),
         ),
         const SizedBox(height: 14),
         _ModelFootnote(model: model),
@@ -219,52 +217,67 @@ class _Controls extends StatelessWidget {
   final bool hasText;
   final VoidCallback onTranslate;
 
+  /// Height of the controls band. The language menu and button sit centred
+  /// inside it, so they stay centred between the two cards no matter whether
+  /// the hint line below them is showing.
+  static const double _bandHeight = 96;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final hint = _hint();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            LanguageMenu(
-              value: settings.targetLanguage,
-              onChanged: (language) => settings.targetLanguage = language,
-            ),
-            const Spacer(),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: ScaleTransition(
-                  scale: Tween<double>(begin: 0.94, end: 1).animate(animation),
-                  child: child,
-                ),
-              ),
-              child: _button(),
-            ),
-          ],
-        ),
-        if (hint != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
-            child: Row(
-              children: [
-                Icon(Icons.info_outline_rounded, size: 15, color: scheme.onSurfaceVariant),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    hint,
-                    style: TextStyle(fontSize: 12.5, height: 1.4, color: scheme.onSurfaceVariant),
+    return SizedBox(
+      height: _bandHeight,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Center(
+              child: Row(
+                children: [
+                  LanguageMenu(
+                    value: settings.targetLanguage,
+                    onChanged: (language) => settings.targetLanguage = language,
                   ),
-                ),
-              ],
+                  const Spacer(),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: ScaleTransition(
+                        scale: Tween<double>(begin: 0.94, end: 1).animate(animation),
+                        child: child,
+                      ),
+                    ),
+                    child: _button(),
+                  ),
+                ],
+              ),
             ),
           ),
-      ],
+          // Pinned to the bottom of the band so appearing and disappearing
+          // never shifts the row off centre.
+          if (hint != null)
+            Positioned(
+              left: 4,
+              right: 4,
+              bottom: 0,
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline_rounded, size: 15, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      hint,
+                      style: TextStyle(fontSize: 12.5, height: 1.4, color: scheme.onSurfaceVariant),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 

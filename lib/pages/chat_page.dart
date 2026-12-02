@@ -86,23 +86,21 @@ class _ChatPageState extends State<ChatPage> {
 
   @override
   Widget build(BuildContext context) {
-    return PageFrame(
-      child: Column(
-        children: [
-          ModelBanner(model: widget.services.model),
-          Expanded(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: ContentColumn.maxContentWidth),
-                child: ListenableBuilder(
-                  listenable: _changes,
-                  builder: (context, _) => _buildConversation(context),
-                ),
+    return Column(
+      children: [
+        ModelBanner(model: widget.services.model),
+        Expanded(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: ContentColumn.maxContentWidth),
+              child: ListenableBuilder(
+                listenable: _changes,
+                builder: (context, _) => _buildConversation(context),
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
