@@ -55,6 +55,11 @@ static void my_application_activate(GApplication* application) {
 
   gtk_window_set_default_size(window, 1280, 720);
 
+  // Set the window icon from the hicolor theme (installed under share/icons by
+  // the CMake rules). If the icon is not registered in the running theme (e.g.
+  // a plain `flutter run` dev session), GTK silently falls back to the default.
+  gtk_window_set_icon_name(window, APPLICATION_ID);
+
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(project, self->dart_entrypoint_arguments);
 

@@ -13,6 +13,14 @@ spec (it is the source of truth for intended UX, written in Chinese).
 - `flutter analyze` — static analysis + lint (uses `flutter_lints` via `analysis_options.yaml`).
 - `flutter test` — run tests (uses fakes in `test/support/fakes.dart`; no real model needed).
 - `flutter run` / `flutter build <platform>` — run/build.
+- Android builds pin **Gradle 9.5.0 / AGP 9.3.1 / KGP 2.4.20** (the Flutter 3.50.1
+  template set), with Java 17, `compileSdk`/`targetSdk` 36, `minSdk` 24. AGP 9.3.1 requires
+  Gradle >= 9.5.0, so don't lower only one of them — a matching pair is Gradle 9.5.0 + AGP 9.3.1
+  (or Gradle 9.3.1 + AGP 9.1.x).
+- `android/gradle.properties` sets `kotlin.incremental=false`: this checkout is on `D:` while the
+  pub cache is on `C:`, and Kotlin's incremental compiler cannot store cross-drive relative paths
+  for plugin sources (`Could not close incremental caches` on `:shared_preferences_android`).
+  Remove the flag only when both live on the same drive.
 
 Dart SDK is `^3.10.7` (pinned by the `llamadart` requirement — do not lower it).
 The project was verified on **Flutter 3.50.1 / Dart 3.14.0**; the old 3.41.4 / Dart 3.11

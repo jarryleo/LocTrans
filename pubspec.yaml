@@ -54,6 +54,9 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^5.0.0
+  # Generates launcher icons for Android / iOS / macOS / Windows / Web from
+  # assets/icon/app_icon.png. Re-run with `dart run flutter_launcher_icons`.
+  flutter_launcher_icons: ^0.14.4
 
 # LocTrans only runs GGUF models, so ship the llama.cpp runtime alone and
 # leave the LiteRT-LM runtime out of the native bundles.
@@ -103,3 +106,28 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Flutter Launcher Icons configuration.
+# Regenerate after editing: `flutter pub get` then `dart run flutter_launcher_icons`.
+flutter_launcher_icons:
+  image_path: "assets/icon/app_icon.png"
+  android: "ic_launcher"
+  min_sdk_android: 21
+  # Adaptive icon: solid brand-blue background + transparent foreground badge.
+  adaptive_icon_background: "#4C6BF5"
+  adaptive_icon_foreground: "assets/icon/icon_foreground.png"
+  adaptive_icon_foreground_inset: 16
+  ios: true
+  remove_alpha_ios: true
+  web:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+    background_color: "#4C6BF5"
+    theme_color: "#4C6BF5"
+  windows:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+    icon_size: 256
+  macos:
+    generate: true
+    image_path: "assets/icon/app_icon.png"

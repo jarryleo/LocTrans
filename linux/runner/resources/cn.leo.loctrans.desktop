@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=LocTrans
+Comment=On-device AI translator.
+Exec=loctrans
+Icon=cn.leo.loctrans
+Type=Application
+Terminal=false
+Categories=Utility;Translation;Office;
+Keywords=translate;translation;local;offline;AI;
