@@ -41,6 +41,13 @@ default `flutter`/`dart` on the upgraded 3.50.1 install.
   `pubspec.yaml` excludes the LiteRT-LM runtime. Keep it that way unless you add a non-GGUF model.
 - **Web has no model file** — on `kIsWeb`, `ModelService` is built without a
   `ModelDownloadManager` and the browser fetches the model during load.
+- **Network access is granted per platform, and release differs from debug.** `INTERNET` must
+  stay in `android/app/src/main/AndroidManifest.xml` — the debug/profile manifests only cover
+  the Flutter tool, so a release APK without it cannot download the model. The macOS App Sandbox
+  needs `com.apple.security.network.client` in **both** `DebugProfile.entitlements` and
+  `Release.entitlements`; without it downloads fail with `Operation not permitted`. iOS and
+  Windows need nothing extra (HTTPS URL, no sandbox); the web build relies on modelscope.cn
+  returning `Access-Control-Allow-Origin: *`.
 - **Model file & checksum are hardcoded in `core/model_spec.dart`.** If you swap the model,
   update `sha256` (every native download is verified against it) and `sizeBytes` together.
 - **UI strings are hardcoded Chinese literals** inside the widgets/controllers — there is no

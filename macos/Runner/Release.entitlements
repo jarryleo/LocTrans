@@ -4,5 +4,10 @@
 <dict>
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
+	<!-- Outgoing connections for the one-time model download. Release builds
+	     are sandboxed too, and without this entitlement every request fails
+	     with "Operation not permitted". -->
+	<key>com.apple.security.network.client</key>
+	<true/>
 </dict>
 </plist>
