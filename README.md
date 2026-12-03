@@ -8,7 +8,7 @@
 ![Flutter](https://img.shields.io/badge/Flutter-3.50.1-02569B?logo=flutter&logoColor=white)
 ![Platform](https://img.shields.io/badge/Windows%2010%2B%20%7C%20Android%207.0%2B-4C6BF5)
 ![Model](https://img.shields.io/badge/Model-6%20local%20GGUFs-6B5B95)
-![Version](https://img.shields.io/badge/Version-1.0.0-2EA043)
+![Version](https://img.shields.io/badge/Version-1.1.0-2EA043)
 
 Built with Flutter and [llamadart](https://pub.dev/packages/llamadart) (llama.cpp), running a GGUF model directly on the device. Ships for Windows and Android; the same code builds for macOS / iOS / Linux / Web.
 
@@ -20,8 +20,8 @@ Built with Flutter and [llamadart](https://pub.dev/packages/llamadart) (llama.cp
 
 | Platform | File | Notes |
 | --- | --- | --- |
-| Windows x64 | [LocTrans-Setup-1.0.0-x64.zip](https://github.com/jarryleo/LocTrans/releases/download/1.0.0/LocTrans-Setup-1.0.0-x64.zip) | Unzip and run the installer; Windows 10 or later |
-| Android | [LocTrans-1.0.0-release.zip](https://github.com/jarryleo/LocTrans/releases/download/1.0.0/LocTrans-1.0.0-release.zip) | Unzip and install the APK; Android 7.0 (minSdk 24) or later |
+| Windows x64 | [LocTrans-Setup-1.1.0-x64.zip](https://github.com/jarryleo/LocTrans/releases/download/1.1.0/LocTrans-Setup-1.1.0-x64.zip) | Unzip and run the installer; Windows 10 or later |
+| Android | [LocTrans-1.1.0-release.zip](https://github.com/jarryleo/LocTrans/releases/download/1.1.0/LocTrans-1.1.0-release.zip) | Unzip and install the APK; Android 7.0 (minSdk 24) or later, arm64 |
 
 More builds on the [Releases](https://github.com/jarryleo/LocTrans/releases) page.
 
@@ -63,11 +63,12 @@ flutter run -d windows
 
 # Windows release
 flutter build windows --release
-# Then build the installer with Inno Setup 6 -> dist\LocTrans-Setup-1.0.0-x64.exe
+# Then build the installer with Inno Setup 6 -> dist\LocTrans-Setup-1.1.0-x64.exe
 & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" tool\windows_installer.iss
 
 # Android release
-flutter build apk --release
+flutter build apk --release --target-platform android-arm64
+# Then zip it for the release -> dist\LocTrans-1.1.0-release.zip
 ```
 
 - `hooks.user_defines` in `pubspec.yaml` keeps only the `llama_cpp` runtime; this project runs GGUF models only.
@@ -115,8 +116,8 @@ On-device inference by [llamadart](https://pub.dev/packages/llamadart) and [llam
 
 | 平台 | 文件 | 说明 |
 | --- | --- | --- |
-| Windows x64 | [LocTrans-Setup-1.0.0-x64.zip](https://github.com/jarryleo/LocTrans/releases/download/1.0.0/LocTrans-Setup-1.0.0-x64.zip) | 解压后运行安装程序，需 Windows 10 及以上 |
-| Android | [LocTrans-1.0.0-release.zip](https://github.com/jarryleo/LocTrans/releases/download/1.0.0/LocTrans-1.0.0-release.zip) | 解压后安装 APK，需 Android 7.0（minSdk 24）及以上 |
+| Windows x64 | [LocTrans-Setup-1.1.0-x64.zip](https://github.com/jarryleo/LocTrans/releases/download/1.1.0/LocTrans-Setup-1.1.0-x64.zip) | 解压后运行安装程序，需 Windows 10 及以上 |
+| Android | [LocTrans-1.1.0-release.zip](https://github.com/jarryleo/LocTrans/releases/download/1.1.0/LocTrans-1.1.0-release.zip) | 解压后安装 APK，需 Android 7.0（minSdk 24）及以上，arm64 |
 
 更多版本见 [Releases](https://github.com/jarryleo/LocTrans/releases)。
 
@@ -158,11 +159,11 @@ flutter run -d windows
 
 # Windows 发布包
 flutter build windows --release
-# 再用 Inno Setup 6 打安装包，产物为 dist\LocTrans-Setup-1.0.0-x64.exe
+# 再用 Inno Setup 6 打安装包，产物为 dist\LocTrans-Setup-1.1.0-x64.exe
 & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" tool\windows_installer.iss
 
-# Android 发布包
-flutter build apk --release
+# Android 发布包（打出来的 APK 是 arm64 单包，压缩后为 dist\LocTrans-1.1.0-release.zip）
+flutter build apk --release --target-platform android-arm64
 ```
 
 - `pubspec.yaml` 的 `hooks.user_defines` 只保留 `llama_cpp` 运行时，项目仅运行 GGUF 模型。

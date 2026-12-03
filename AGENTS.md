@@ -14,6 +14,11 @@ for intended UX, written in Chinese).
 - `flutter analyze` — static analysis + lint (uses `flutter_lints` via `analysis_options.yaml`).
 - `flutter test` — run tests (uses fakes in `test/support/fakes.dart`; no real model needed).
 - `flutter run` / `flutter build <platform>` — run/build.
+- Release artifacts (the Windows installer from `tool\windows_installer.iss`, the Android
+  APK and the two zips) are written to `dist\`, which is git-ignored — build products never
+  get committed. The published APK is built with `--target-platform android-arm64`: the
+  universal build is ~148 MB and packs 32-bit `armeabi-v7a` stubs without llama.cpp libs,
+  so it installs on armv7 devices it cannot actually run on.
 - Android builds pin **Gradle 9.5.0 / AGP 9.3.1 / KGP 2.4.20** (the Flutter 3.50.1
   template set), with Java 17, `compileSdk`/`targetSdk` 36, `minSdk` 24. AGP 9.3.1 requires
   Gradle >= 9.5.0, so don't lower only one of them — a matching pair is Gradle 9.5.0 + AGP 9.3.1
