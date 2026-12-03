@@ -112,7 +112,7 @@ class _SettingsPageState extends State<SettingsPage> {
             const SizedBox(height: 26),
             _SectionHeader(title: '本地模型', subtitle: _storageSummary()),
             const SizedBox(height: 10),
-            for (final spec in ModelCatalog.models) ...[
+            for (final spec in ModelCatalog.bySize) ...[
               _buildModelCard(context, spec),
               const SizedBox(height: 12),
             ],
@@ -177,7 +177,10 @@ class _SettingsPageState extends State<SettingsPage> {
       case ModelPhase.available:
         return const _ModelState('已下载，首次使用时加载到内存');
       case ModelPhase.ready:
-        return _ModelState('已加载到内存', ready: true);
+        return _ModelState(
+          model.usesCpuFallback ? '已加载到内存 · 显卡显存不足，改用 CPU 运行' : '已加载到内存',
+          ready: true,
+        );
       case ModelPhase.failed:
         final prefix = model.hasModel ? '模型加载失败' : '模型下载失败';
         return _ModelState(

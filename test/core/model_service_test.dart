@@ -157,6 +157,58 @@ void main() {
       expect(service.phase, ModelPhase.ready);
     });
 
+    test('loads on the CPU when the graphics card cannot hold the model', () async {
+      await downloaded();
+      engine.gpuLoadError = LlamaModelException(
+        'ggml_vulkan: Device memory allocation of size 536870912 failed.\n'
+        'ggml_vulkan: vk::Device::allocateMemory: ErrorOutOfDeviceMemory',
+      );
+
+      expect(await service.ensureLoaded(), isTrue);
+      expect(service.phase, ModelPhase.ready);
+      expect(service.usesCpuFallback, isTrue);
+      expect(engine.loads, 2);
+      expect(engine.loadedParams!.device, ComputeDevice.cpu);
+      expect(engine.loadedParams!.gpuLayers, 0);
+
+      // The model is remembered as CPU-only, so the next load skips the card.
+      await service.unload();
+      expect(service.usesCpuFallback, isFalse);
+      expect(await service.ensureLoaded(), isTrue);
+      expect(service.usesCpuFallback, isTrue);
+      expect(engine.loads, 3);
+    });
+
+    test('notes when the fit put the whole model on the CPU', () async {
+      await downloaded();
+      engine.fitReport = const GpuMemoryFitReport(
+        outcome: GpuMemoryFitOutcome.cpu,
+        modelLayers: 36,
+        gpuLayers: 0,
+      );
+
+      expect(await service.ensureLoaded(), isTrue);
+      expect(service.usesCpuFallback, isTrue);
+      // The load itself succeeded, so nothing was retried.
+      expect(engine.loads, 1);
+    });
+
+    test('reports a failure that is not about the graphics card', () async {
+      await downloaded();
+      engine.loadError = LlamaModelException('unsupported model architecture');
+
+      expect(await service.ensureLoaded(), isFalse);
+      expect(service.phase, ModelPhase.failed);
+      expect(service.usesCpuFallback, isFalse);
+      // No CPU retry: the file itself is the problem.
+      expect(engine.loads, 1);
+    });
+
+    test('fits a native GPU load to the free video memory', () {
+      expect(defaultModelParams.contextSize, 8192);
+      expect(defaultModelParams.gpuMemoryFit, isNotNull);
+    });
+
     test('a load that cannot be retried says so', () async {
       await service.init();
       await service.retry();

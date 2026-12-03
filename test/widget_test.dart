@@ -125,6 +125,10 @@ void main() {
     for (final spec in ModelCatalog.models) {
       expect(modelCard(spec.displayName), findsOneWidget, reason: spec.id);
     }
+    // The smallest download is listed first, the largest last.
+    final smallest = tester.getTopLeft(modelCard(ModelCatalog.bySize.first.displayName)).dy;
+    final largest = tester.getTopLeft(modelCard(ModelCatalog.bySize.last.displayName)).dy;
+    expect(smallest, lessThan(largest));
 
     final qwenCard = modelCard('Qwen3.5-0.8B');
     await tapInSettings(tester, find.descendant(of: qwenCard, matching: find.text('下载')));

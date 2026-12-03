@@ -53,6 +53,7 @@ abstract final class ModelCatalog {
     qwen3_5_0_8b,
     minicpm5_1b,
     qwen3_5_2b,
+    hyMt3Small,
     minicpm5_2b,
     gemma4E2b,
   ];
@@ -93,6 +94,21 @@ abstract final class ModelCatalog {
     sha256: 'aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223',
   );
 
+  /// Hy-MT3-1.8B: a translation-only model from Tencent Hunyuan. Its prompt
+  /// wants the target language stated plainly and no extra commentary, which
+  /// is what `translator.dart` asks for; small talk is not its job.
+  static const ModelSpec hyMt3Small = ModelSpec(
+    id: 'hy-mt3-1.8b-q4km',
+    displayName: 'Hy-MT3-1.8B',
+    parameterSize: '1.8B',
+    quantization: 'Q4_K_M',
+    summary: '腾讯混元的翻译专用模型，支持上百种语言，译文更贴近原文；闲聊不如通用模型。',
+    url: 'https://modelscope.cn/models/Tencent-Hunyuan/Hy-MT3-1.8B-GGUF/resolve/master/'
+        'Hy-MT3-1.8B-Q4_K_M.gguf',
+    sizeBytes: 1348432160,
+    sha256: 'bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942',
+  );
+
   static const ModelSpec minicpm5_2b = ModelSpec(
     id: 'minicpm5-2b-q4km',
     displayName: 'MiniCPM5-2B',
@@ -116,6 +132,11 @@ abstract final class ModelCatalog {
     sizeBytes: 3106738272,
     sha256: '740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8',
   );
+
+  /// The models ordered from the smallest file up, which is how settings lists
+  /// them: the quick download stays on top as the catalogue grows.
+  static List<ModelSpec> get bySize =>
+      [...models]..sort((a, b) => a.sizeBytes.compareTo(b.sizeBytes));
 
   /// The model used until the user picks another one.
   static ModelSpec get defaultModel => models.first;

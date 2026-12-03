@@ -13,6 +13,7 @@ UI现代且美观：
 本地模型加载依赖库参考：https://pub.dev/packages/llamadart
 默认APP不带模型文件，引导用户点击跳转设置页下载，显示下载进度。
 程序启动先不加载模型到内存。当用户开始点击翻译，再开始加载模型。
+显卡显存不足时（如小显存的亮机卡）自动按可用显存适配，仍分配失败则回退 CPU 加载，不因显存报错而无法使用。
 模型清单要方便扩展：新增模型只需在模型目录里加一条（id、显示名、下载地址、文件大小、SHA-256），设置页、记忆选择、下载与切换逻辑自动生效。
 当前可选模型：
 - Qwen3.5-0.8B Q4_K_M（默认，约 508 MB）：
@@ -21,6 +22,8 @@ UI现代且美观：
   https://modelscope.cn/models/OpenBMB/MiniCPM5-1B-GGUF/resolve/master/MiniCPM5-1B-Q4_K_M.gguf
 - Qwen3.5-2B Q4_K_M（约 1.2 GB）：
   https://modelscope.cn/models/unsloth/Qwen3.5-2B-GGUF/resolve/master/Qwen3.5-2B-Q4_K_M.gguf
+- Hy-MT3-1.8B Q4_K_M（约 1.3 GB，翻译专用）：
+  https://modelscope.cn/models/Tencent-Hunyuan/Hy-MT3-1.8B-GGUF/resolve/master/Hy-MT3-1.8B-Q4_K_M.gguf
 - MiniCPM5-2B Q4_K_M（约 1.5 GB）：
   https://modelscope.cn/models/OpenBMB/MiniCPM5-2B-gguf/resolve/master/MiniCPM5-2B-Q4_K_M.gguf
 - Gemma 4 E2B Q4_K_M（约 2.9 GB）：

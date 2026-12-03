@@ -50,6 +50,15 @@ class GenerationResult {
   final bool truncated;
 }
 
+/// Load parameters the app uses when the caller does not pick its own.
+///
+/// Native builds fit the GPU offload to the video memory that is actually free
+/// first, so a model larger than the card loads partly or wholly on the CPU
+/// instead of failing to allocate. The web runtime rejects that option.
+ModelParams get defaultModelParams => kIsWeb
+    ? const ModelParams(contextSize: 8192)
+    : const ModelParams(contextSize: 8192, gpuMemoryFit: GpuMemoryFit());
+
 /// Owns the model file and the engine.
 ///
 /// One model of [ModelCatalog] is selected at a time. The file is downloaded
@@ -66,12 +75,12 @@ class ModelService extends ChangeNotifier {
     required LlamaEngine engine,
     required ModelSpec spec,
     ModelDownloadManager? downloadManager,
-    ModelParams params = const ModelParams(contextSize: 8192),
+    ModelParams? params,
   }) : _engine = engine,
        _spec = spec,
        _source = spec.source,
        _downloadManager = downloadManager,
-       _params = params;
+       _params = params ?? defaultModelParams;
 
   final LlamaEngine _engine;
   final ModelDownloadManager? _downloadManager;
@@ -98,6 +107,13 @@ class ModelService extends ChangeNotifier {
   bool _isVerifying = false;
   bool _disposed = false;
 
+  /// Whether the loaded model runs on the CPU because its GPU attempt failed.
+  bool _onCpuFallback = false;
+
+  /// Models that already failed on the GPU in this session, so a later load
+  /// goes straight to the CPU instead of failing and retrying again.
+  final Set<String> _cpuOnlyModels = {};
+
   double? _progress;
   int _receivedBytes = 0;
   int? _totalBytes;
@@ -116,6 +132,10 @@ class ModelService extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
 
   bool get isReady => _phase == ModelPhase.ready;
+
+  /// Whether the model in memory runs on the CPU because the graphics card
+  /// could not hold it, such as a small-VRAM card under Vulkan.
+  bool get usesCpuFallback => _onCpuFallback;
 
   /// Whether a generation is running, from any page.
   bool get isGenerating => _isGenerating;
@@ -317,6 +337,7 @@ class ModelService extends ChangeNotifier {
     if (_phase != ModelPhase.ready) return;
     try {
       await _engine.unloadModel();
+      _onCpuFallback = false;
       _setPhase(hasModel ? ModelPhase.available : ModelPhase.missing);
     } on LlamaException catch (error) {
       _fail(error);
@@ -436,22 +457,91 @@ class ModelService extends ChangeNotifier {
 
   Future<bool> _load(LlamaModel model) async {
     _setPhase(ModelPhase.loading);
+    final cpuOnly = _cpuOnlyModels.contains(_spec.id);
+    final params = cpuOnly ? _cpuParams : _params;
     try {
-      await _engine.setModel(model, params: _params);
+      await _engine.setModel(model, params: params);
+    } on LlamaException catch (error) {
+      if (!_isGpuLoadFailure(error)) {
+        if (!_disposed) _fail(error);
+        return false;
+      }
+      // A graphics card out of memory is not a model problem: load it on the
+      // CPU rather than leaving the user with a model that never runs.
+      if (!await _loadOnCpu(model)) return false;
+    }
+    if (_disposed) return false;
+    if (cpuOnly) _onCpuFallback = true;
+    if (!_onCpuFallback) _onCpuFallback = await _fitSaysCpu();
+    _setPhase(ModelPhase.ready);
+    return true;
+  }
+
+  /// Whether the load's own report says no layer fit in the card's free
+  /// memory, so the model ended up on the CPU.
+  Future<bool> _fitSaysCpu() async {
+    try {
+      final report = await _engine.getGpuMemoryFitReport();
+      return report?.outcome == GpuMemoryFitOutcome.cpu;
+    } catch (_) {
+      // A runtime that cannot report the fit is no reason to fail the load.
+      return false;
+    }
+  }
+
+  /// Load parameters that keep every layer on the CPU, whatever the default
+  /// parameters asked for.
+  ModelParams get _cpuParams => ModelParams(
+    contextSize: _params.contextSize,
+    device: ComputeDevice.cpu,
+    gpuLayers: 0,
+  );
+
+  /// Retries [model] on the CPU after its GPU attempt failed. Returns whether
+  /// the model got loaded.
+  Future<bool> _loadOnCpu(LlamaModel model) async {
+    debugPrint('LocTrans: the GPU load failed, retrying on the CPU.');
+    try {
+      await _engine.unloadModel();
+    } on LlamaException {
+      // Nothing to release, or the failed attempt left nothing usable.
+    }
+    if (_disposed) return false;
+    try {
+      await _engine.setModel(model, params: _cpuParams);
     } on LlamaException catch (error) {
       if (!_disposed) _fail(error);
       return false;
     }
-    if (_disposed) return false;
-    _setPhase(ModelPhase.ready);
+    _cpuOnlyModels.add(_spec.id);
+    _onCpuFallback = true;
     return true;
   }
+
+  /// Whether [error] says the graphics card could not take the model, as
+  /// opposed to a broken file or an unsupported architecture.
+  static bool _isGpuLoadFailure(LlamaException error) {
+    if (error is LlamaGpuMemoryFitException) return true;
+    final message = error.toString().toLowerCase();
+    return _gpuFailureHints.any(message.contains);
+  }
+
+  /// What a backend says when its device memory runs out.
+  static const _gpuFailureHints = [
+    'vulkan',
+    'outofdevicememory',
+    'out of device memory',
+    'device memory allocation',
+    'ggml_metal',
+    'cuda',
+  ];
 
   /// Frees the memory the engine holds, so the file can be deleted or replaced.
   Future<void> _releaseEngineModel() async {
     if (_phase != ModelPhase.ready) return;
     try {
       await _engine.unloadModel();
+      _onCpuFallback = false;
     } on LlamaException {
       // The next load replaces whatever is held either way.
     }

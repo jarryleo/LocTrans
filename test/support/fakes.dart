@@ -27,6 +27,19 @@ class FakeEngine implements LlamaEngine {
   /// Thrown by the next generation when set.
   LlamaException? generationError;
 
+  /// Thrown by loads that ask for a GPU, the way a card without room fails.
+  /// Loads that ask for the CPU still succeed.
+  LlamaException? gpuLoadError;
+
+  /// Parameters the last load that succeeded received.
+  ModelParams? loadedParams;
+
+  /// What the next GPU memory fit report says, as a fitted load would set it.
+  GpuMemoryFitReport? fitReport;
+
+  @override
+  Future<GpuMemoryFitReport?> getGpuMemoryFitReport() async => fitReport;
+
   bool ready = false;
   bool disposed = false;
   int loads = 0;
@@ -55,6 +68,9 @@ class FakeEngine implements LlamaEngine {
     if (gate != null) await gate.future;
     final error = loadError;
     if (error != null) throw error;
+    final gpuError = gpuLoadError;
+    if (gpuError != null && params.device != ComputeDevice.cpu) throw gpuError;
+    loadedParams = params;
     ready = true;
   }
 

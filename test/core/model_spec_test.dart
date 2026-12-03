@@ -22,6 +22,22 @@ void main() {
     }
   });
 
+  test('orders the catalogue by file size for settings', () {
+    final sorted = ModelCatalog.bySize;
+    expect(sorted, hasLength(ModelCatalog.models.length));
+    expect(sorted.toSet(), ModelCatalog.models.toSet());
+
+    for (var i = 1; i < sorted.length; i++) {
+      expect(
+        sorted[i].sizeBytes,
+        greaterThanOrEqualTo(sorted[i - 1].sizeBytes),
+        reason: '${sorted[i].id} is listed above ${sorted[i - 1].id}',
+      );
+    }
+    // The smallest file, and the default, comes first.
+    expect(sorted.first, same(ModelCatalog.defaultModel));
+  });
+
   test('resolves a saved id, and falls back to the default for an unknown one', () {
     expect(ModelCatalog.resolve(ModelCatalog.minicpm5_1b.id), same(ModelCatalog.minicpm5_1b));
     expect(ModelCatalog.resolve(null), same(ModelCatalog.defaultModel));

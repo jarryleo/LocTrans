@@ -489,6 +489,7 @@ class _ModelFootnote extends StatelessWidget {
           child: Text(
             ready
                 ? '${model.displayName} 已加载到内存'
+                    '${model.usesCpuFallback ? '（显卡显存不足，改用 CPU）' : ''}'
                 : '${model.displayName} 已下载，点击翻译时才会加载到内存',
             style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
           ),

@@ -3,7 +3,7 @@
 ## What this is
 
 LocTrans is a cross-platform Flutter desktop/mobile/web app that runs a **local GGUF
-LLM** (Qwen3.5-0.8B by default, out of the five catalogued models) on-device to do
+LLM** (Qwen3.5-0.8B by default, out of the six catalogued models) on-device to do
 translation and lightweight chat — no cloud model, no network at runtime except the
 one-time model download. See `DEV.md` for the product spec (it is the source of truth
 for intended UX, written in Chinese).
@@ -50,6 +50,13 @@ default `flutter`/`dart` on the upgraded 3.50.1 install.
 
 - **Model lifecycle is lazy and deliberate.** The app starts *without* loading the model;
   only the first translate/chat request loads the selected one. Don't load the model in startup code.
+- **GPU offload is fitted, and a card that cannot take the model falls back to the CPU.**
+  `defaultModelParams` passes `gpuMemoryFit`, so llama.cpp offloads only the layers that fit the
+  card's free video memory. A load that still fails on device memory (Vulkan `allocateMemory`,
+  `LlamaGpuMemoryFitException`, …) is unloaded and retried with `device: ComputeDevice.cpu,
+  gpuLayers: 0`, and that model is remembered as CPU-only for the session. `usesCpuFallback`
+  drives the “改用 CPU” label on the translate and settings pages; never show the user a raw
+  GPU allocation error while the CPU can still run the model.
 - **Switching models goes through `AppServices.selectModel()`**, which persists the id
   (`SettingsController.modelId`) and calls `ModelService.selectModel()`. That method cancels a
   running download, releases the loaded model, then probes the new file. It refuses while a
@@ -69,7 +76,8 @@ default `flutter`/`dart` on the upgraded 3.50.1 install.
 - **Model files and checksums live in `ModelCatalog` (`core/model_spec.dart`).** Add a `ModelSpec`
   to `ModelCatalog.models` to offer a model; keep id stable (it is persisted), and set
   `sizeBytes`/`sha256` from the host (ModelScope's `repo/files` API reports both; the `resolve`
-  address serves the file, the `file/view` page is HTML).
+  address serves the file, the `file/view` page is HTML). Settings lists models through
+  `ModelCatalog.bySize` (smallest file first), so a new entry can sit anywhere in `models`.
 - **Streamed text is rendered through `widgets/streaming_text.dart`.** It reveals
   arrivals at a steady pace (about 0.45 s behind) and finishes quickly when
   `active` clears, rebuilding only the text so the page keeps its own throttle.
