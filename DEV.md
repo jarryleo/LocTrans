@@ -19,3 +19,9 @@ UI现代且美观：
   https://modelscope.cn/models/unsloth/Qwen3.5-0.8B-GGUF/resolve/master/Qwen3.5-0.8B-Q4_K_M.gguf
 - MiniCPM5-1B Q4_K_M（约 656 MB）：
   https://modelscope.cn/models/OpenBMB/MiniCPM5-1B-GGUF/resolve/master/MiniCPM5-1B-Q4_K_M.gguf
+- Qwen3.5-2B Q4_K_M（约 1.2 GB）：
+  https://modelscope.cn/models/unsloth/Qwen3.5-2B-GGUF/resolve/master/Qwen3.5-2B-Q4_K_M.gguf
+- MiniCPM5-2B Q4_K_M（约 1.5 GB）：
+  https://modelscope.cn/models/OpenBMB/MiniCPM5-2B-gguf/resolve/master/MiniCPM5-2B-Q4_K_M.gguf
+- Gemma 4 E2B Q4_K_M（约 2.9 GB）：
+  https://modelscope.cn/models/unsloth/gemma-4-E2B-it-GGUF/resolve/master/gemma-4-E2B-it-Q4_K_M.gguf

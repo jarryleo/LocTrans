@@ -49,7 +49,13 @@ class ModelSpec {
 abstract final class ModelCatalog {
   /// To offer another model, add a [ModelSpec] to this list. Everything else
   /// follows: the settings page, the remembered choice, and the download UI.
-  static const List<ModelSpec> models = [qwen3_5_0_8b, minicpm5_1b];
+  static const List<ModelSpec> models = [
+    qwen3_5_0_8b,
+    minicpm5_1b,
+    qwen3_5_2b,
+    minicpm5_2b,
+    gemma4E2b,
+  ];
 
   static const ModelSpec qwen3_5_0_8b = ModelSpec(
     id: 'qwen3.5-0.8b-q4km',
@@ -73,6 +79,42 @@ abstract final class ModelCatalog {
         'MiniCPM5-1B-Q4_K_M.gguf',
     sizeBytes: 688065920,
     sha256: '81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa',
+  );
+
+  static const ModelSpec qwen3_5_2b = ModelSpec(
+    id: 'qwen3.5-2b-q4km',
+    displayName: 'Qwen3.5-2B',
+    parameterSize: '2B',
+    quantization: 'Q4_K_M',
+    summary: '比 0.8B 明显更能写，长句、长文和多轮对话更从容。',
+    url: 'https://modelscope.cn/models/unsloth/Qwen3.5-2B-GGUF/resolve/master/'
+        'Qwen3.5-2B-Q4_K_M.gguf',
+    sizeBytes: 1280835840,
+    sha256: 'aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223',
+  );
+
+  static const ModelSpec minicpm5_2b = ModelSpec(
+    id: 'minicpm5-2b-q4km',
+    displayName: 'MiniCPM5-2B',
+    parameterSize: '2B',
+    quantization: 'Q4_K_M',
+    summary: '2B 档里综合能力最强，长上下文、复杂问答和代码都更稳。',
+    url: 'https://modelscope.cn/models/OpenBMB/MiniCPM5-2B-gguf/resolve/master/'
+        'MiniCPM5-2B-Q4_K_M.gguf',
+    sizeBytes: 1561318368,
+    sha256: 'ec2d5801640099e97d8d7e8003ad4d81f336e757811f03a26173dddf386602fd',
+  );
+
+  static const ModelSpec gemma4E2b = ModelSpec(
+    id: 'gemma4-e2b-it-q4km',
+    displayName: 'Gemma 4 E2B',
+    parameterSize: '2B',
+    quantization: 'Q4_K_M',
+    summary: '多语言能力强，中英互译自然，但体积最大、加载也最慢。',
+    url: 'https://modelscope.cn/models/unsloth/gemma-4-E2B-it-GGUF/resolve/master/'
+        'gemma-4-E2B-it-Q4_K_M.gguf',
+    sizeBytes: 3106738272,
+    sha256: '740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8',
   );
 
   /// The model used until the user picks another one.

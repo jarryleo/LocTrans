@@ -3,9 +3,10 @@
 ## What this is
 
 LocTrans is a cross-platform Flutter desktop/mobile/web app that runs a **local GGUF
-LLM** (Qwen3.5-0.8B) on-device to do translation and lightweight chat — no cloud model,
-no network at runtime except the one-time model download. See `DEV.md` for the product
-spec (it is the source of truth for intended UX, written in Chinese).
+LLM** (Qwen3.5-0.8B by default, out of the five catalogued models) on-device to do
+translation and lightweight chat — no cloud model, no network at runtime except the
+one-time model download. See `DEV.md` for the product spec (it is the source of truth
+for intended UX, written in Chinese).
 
 ## Commands
 
@@ -79,6 +80,9 @@ default `flutter`/`dart` on the upgraded 3.50.1 install.
 - **Tests use `test/support/fakes.dart`** (`FakeEngine`, `FakeDownloadManager`, `testSpec`) instead
   of the real engine; add fake behavior there for new states rather than reaching for the runtime.
   A cached entry only matches the source whose `cacheKey` it was made for, as the real store does.
+- **Every catalog model gets a card in settings**, so a test that taps a model's button has to
+  scope the finder to that model's `Card` (`modelCard(name)` in `test/widget_test.dart`); a bare
+  `find.text('下载')` matches every card that offers a download.
 - Controllers persist settings via `shared_preferences` using their `enum.name` as the key
   (`SettingsController`, `TargetLanguage.fromName`). Keep those key/name strings stable;
   `modelId` stores the selected `ModelSpec.id`.
@@ -88,5 +92,6 @@ default `flutter`/`dart` on the upgraded 3.50.1 install.
 - `flutter analyze` reports only `deprecated_member_use` info hints: `package:flutter/material.dart`
   is deprecated after 3.47 in favor of `package:material_ui/material_ui.dart`. These are non-blocking;
   no error/warning should remain after edits.
-- `flutter test` passes as of the settings-page work. Keep it green: the suite covers model
-  switching, the settings download flow, and the theme switch.
+- `flutter test` passes. Keep it green: the suite covers the settings download flow, model
+  switching, the theme switch, the model catalogue's completeness (`test/core/model_spec_test.dart`)
+  and the chat composer's text alignment.

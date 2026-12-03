@@ -7,7 +7,7 @@
 
 ![Flutter](https://img.shields.io/badge/Flutter-3.50.1-02569B?logo=flutter&logoColor=white)
 ![Platform](https://img.shields.io/badge/Windows%2010%2B%20%7C%20Android%207.0%2B-4C6BF5)
-![Model](https://img.shields.io/badge/Model-Qwen3.5--0.8B%20%7C%20MiniCPM5--1B-6B5B95)
+![Model](https://img.shields.io/badge/Model-5%20local%20GGUFs-6B5B95)
 ![Version](https://img.shields.io/badge/Version-1.0.0-2EA043)
 
 Built with Flutter and [llamadart](https://pub.dev/packages/llamadart) (llama.cpp), running a GGUF model directly on the device. Ships for Windows and Android; the same code builds for macOS / iOS / Linux / Web.
@@ -25,7 +25,7 @@ Built with Flutter and [llamadart](https://pub.dev/packages/llamadart) (llama.cp
 
 More builds on the [Releases](https://github.com/jarryleo/LocTrans/releases) page.
 
-> **The installers do not bundle the model.** On first use, open **Settings**, pick a model — Qwen3.5-0.8B (about 508 MB) or MiniCPM5-1B (about 656 MB) — and download it. It is loaded into memory on the first request, and no network is needed after that.
+> **The installers do not bundle the model.** On first use, open **Settings**, pick one of the five listed models — from Qwen3.5-0.8B (about 508 MB) to Gemma 4 E2B (about 2.9 GB) — and download it. It is loaded into memory on the first request, and no network is needed after that.
 
 ### Features
 
@@ -39,14 +39,15 @@ More builds on the [Releases](https://github.com/jarryleo/LocTrans/releases) pag
 
 ### Models
 
-| Item | Qwen3.5-0.8B (default) | MiniCPM5-1B |
-| --- | --- | --- |
-| Quantization | Q4_K_M | Q4_K_M |
-| File size | 532,517,120 bytes (~508 MB) | 688,065,920 bytes (~656 MB) |
-| URL | `https://modelscope.cn/models/unsloth/Qwen3.5-0.8B-GGUF/resolve/master/Qwen3.5-0.8B-Q4_K_M.gguf` | `https://modelscope.cn/models/OpenBMB/MiniCPM5-1B-GGUF/resolve/master/MiniCPM5-1B-Q4_K_M.gguf` |
-| SHA-256 | `bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517` | `81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa` |
+All five are Q4_K_M GGUF files; the sizes are the download sizes.
 
-Both entries live in `ModelCatalog` in `lib/core/model_spec.dart`. To offer another model, add a `ModelSpec` to its `models` list with an id, name, URL, size and checksum; the settings page, remembered choice and download UI follow automatically.
+- **Qwen3.5-0.8B** (default) — 532,517,120 bytes (~508 MB) · `https://modelscope.cn/models/unsloth/Qwen3.5-0.8B-GGUF/resolve/master/Qwen3.5-0.8B-Q4_K_M.gguf` · SHA-256 `bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517`
+- **MiniCPM5-1B** — 688,065,920 bytes (~656 MB) · `https://modelscope.cn/models/OpenBMB/MiniCPM5-1B-GGUF/resolve/master/MiniCPM5-1B-Q4_K_M.gguf` · SHA-256 `81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa`
+- **Qwen3.5-2B** — 1,280,835,840 bytes (~1.2 GB) · `https://modelscope.cn/models/unsloth/Qwen3.5-2B-GGUF/resolve/master/Qwen3.5-2B-Q4_K_M.gguf` · SHA-256 `aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223`
+- **MiniCPM5-2B** — 1,561,318,368 bytes (~1.5 GB) · `https://modelscope.cn/models/OpenBMB/MiniCPM5-2B-gguf/resolve/master/MiniCPM5-2B-Q4_K_M.gguf` · SHA-256 `ec2d5801640099e97d8d7e8003ad4d81f336e757811f03a26173dddf386602fd`
+- **Gemma 4 E2B** — 3,106,738,272 bytes (~2.9 GB) · `https://modelscope.cn/models/unsloth/gemma-4-E2B-it-GGUF/resolve/master/gemma-4-E2B-it-Q4_K_M.gguf` · SHA-256 `740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8`
+
+Every entry lives in `ModelCatalog` in `lib/core/model_spec.dart`. To offer another model, add a `ModelSpec` to its `models` list with an id, name, URL, size and checksum; the settings page, remembered choice and download UI follow automatically.
 
 ### Build from source
 
@@ -97,7 +98,7 @@ Development conventions and known issues: [AGENTS.md](AGENTS.md). Product spec (
 
 - The first run must download a model (pick one in Settings); afterwards the app is fully offline unless you trigger another download.
 - Translations are prompted to output the translation only, capped at 1536 tokens per request — very long input can be truncated, and the UI says so.
-- The 0.8B model trades accuracy for size and speed; MiniCPM5-1B is stronger but larger and slower. Neither is meant for long documents.
+- The 0.8B model trades accuracy for size and speed; the 2B models (Qwen3.5-2B, MiniCPM5-2B, Gemma 4 E2B) are stronger but need more memory and download time. All of them are tuned for short to medium text, not long documents.
 - Translation and chat share one model instance, so only one generation runs at a time, and switching models releases the old one from memory.
 
 ### Credits
@@ -117,7 +118,7 @@ On-device inference by [llamadart](https://pub.dev/packages/llamadart) and [llam
 
 更多版本见 [Releases](https://github.com/jarryleo/LocTrans/releases)。
 
-> **安装包不含模型文件。** 首次使用请打开**设置**，选择并下载一个模型：Qwen3.5-0.8B（约 508 MB）或 MiniCPM5-1B（约 656 MB）。第一次翻译或对话时才加载到内存，此后除主动重新下载外完全离线。
+> **安装包不含模型文件。** 首次使用请打开**设置**，从列出的五个模型里选一个下载：从 Qwen3.5-0.8B（约 508 MB）到 Gemma 4 E2B（约 2.9 GB）。第一次翻译或对话时才加载到内存，此后除主动重新下载外完全离线。
 
 ### 功能
 
@@ -131,14 +132,15 @@ On-device inference by [llamadart](https://pub.dev/packages/llamadart) and [llam
 
 ### 模型
 
-| 项 | Qwen3.5-0.8B（默认） | MiniCPM5-1B |
-| --- | --- | --- |
-| 量化 | Q4_K_M | Q4_K_M |
-| 文件大小 | 532,517,120 字节（约 508 MB） | 688,065,920 字节（约 656 MB） |
-| 下载地址 | `https://modelscope.cn/models/unsloth/Qwen3.5-0.8B-GGUF/resolve/master/Qwen3.5-0.8B-Q4_K_M.gguf` | `https://modelscope.cn/models/OpenBMB/MiniCPM5-1B-GGUF/resolve/master/MiniCPM5-1B-Q4_K_M.gguf` |
-| SHA-256 | `bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517` | `81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa` |
+五个都是 Q4_K_M 的 GGUF 文件，大小按下载体积标注。
 
-两条都登记在 `lib/core/model_spec.dart` 的 `ModelCatalog` 里。要再增一个模型，只需往 `models` 列表加一条 `ModelSpec`（id、名称、地址、大小、校验值），设置页、记住用户的选择、下载界面都会自动跟上。
+- **Qwen3.5-0.8B**（默认）— 532,517,120 字节（约 508 MB）· `https://modelscope.cn/models/unsloth/Qwen3.5-0.8B-GGUF/resolve/master/Qwen3.5-0.8B-Q4_K_M.gguf` · SHA-256 `bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517`
+- **MiniCPM5-1B** — 688,065,920 字节（约 656 MB）· `https://modelscope.cn/models/OpenBMB/MiniCPM5-1B-GGUF/resolve/master/MiniCPM5-1B-Q4_K_M.gguf` · SHA-256 `81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa`
+- **Qwen3.5-2B** — 1,280,835,840 字节（约 1.2 GB）· `https://modelscope.cn/models/unsloth/Qwen3.5-2B-GGUF/resolve/master/Qwen3.5-2B-Q4_K_M.gguf` · SHA-256 `aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223`
+- **MiniCPM5-2B** — 1,561,318,368 字节（约 1.5 GB）· `https://modelscope.cn/models/OpenBMB/MiniCPM5-2B-gguf/resolve/master/MiniCPM5-2B-Q4_K_M.gguf` · SHA-256 `ec2d5801640099e97d8d7e8003ad4d81f336e757811f03a26173dddf386602fd`
+- **Gemma 4 E2B** — 3,106,738,272 字节（约 2.9 GB）· `https://modelscope.cn/models/unsloth/gemma-4-E2B-it-GGUF/resolve/master/gemma-4-E2B-it-Q4_K_M.gguf` · SHA-256 `740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8`
+
+五个都登记在 `lib/core/model_spec.dart` 的 `ModelCatalog` 里。要再增一个模型，只需往 `models` 列表加一条 `ModelSpec`（id、名称、地址、大小、校验值），设置页、记住用户的选择、下载界面都会自动跟上。
 
 ### 从源码构建
 
@@ -189,7 +191,7 @@ lib/
 
 - 首次使用必须联网下载模型（在设置页选择）；之后除主动重新下载外完全离线。
 - 翻译提示词限定「只输出译文」，单次输出上限 1536 tokens，超长文本可能被截断（界面会提示）。
-- Qwen3.5-0.8B 追求体积与速度；MiniCPM5-1B 能力更强但更大、更慢。两者都适合日常短文本，不适合长文档。
+- Qwen3.5-0.8B 追求体积与速度；2B 那一档（Qwen3.5-2B、MiniCPM5-2B、Gemma 4 E2B）能力更强，但更占内存、下载更久。它们都适合短到中等长度的文本，不适合长文档。
 - 翻译与对话共用一个模型实例，同一时间只跑一个生成任务；切换模型会先释放旧模型占用的内存。
 
 ### 致谢

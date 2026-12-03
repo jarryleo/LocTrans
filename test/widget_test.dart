@@ -5,6 +5,7 @@ import 'package:loctrans/app_services.dart';
 import 'package:loctrans/core/model_service.dart';
 import 'package:loctrans/core/model_spec.dart';
 import 'package:loctrans/core/settings_controller.dart';
+import 'package:loctrans/pages/chat_page.dart';
 import 'package:loctrans/pages/settings_page.dart';
 import 'package:loctrans/pages/translate_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -59,6 +60,21 @@ Finder onTranslate(Finder finder) =>
 Finder onSettings(Finder finder) =>
     find.descendant(of: find.byType(SettingsPage), matching: finder);
 
+Finder onChat(Finder finder) =>
+    find.descendant(of: find.byType(ChatPage), matching: finder);
+
+/// The settings card of the model named [name], which holds its own buttons.
+Finder modelCard(String name) =>
+    find.ancestor(of: onSettings(find.text(name)), matching: find.byType(Card));
+
+/// Scrolls [finder] into view, then taps it. Settings lists every model, and
+/// the card being tested may sit below the fold.
+Future<void> tapInSettings(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pump();
+  await tester.tap(finder);
+}
+
 /// Finds the translate button by its label, wherever the page lays it out.
 Finder translateButton() => find.ancestor(
   of: onTranslate(find.text('翻译')),
@@ -105,14 +121,19 @@ void main() {
     await tester.tap(onTranslate(find.text('去设置')));
     await settle(tester);
     expect(onSettings(find.text('本地模型')), findsOneWidget);
+    // Every catalog entry is offered, so a new model needs no page changes.
+    for (final spec in ModelCatalog.models) {
+      expect(modelCard(spec.displayName), findsOneWidget, reason: spec.id);
+    }
 
-    await tester.tap(onSettings(find.text('下载')));
+    final qwenCard = modelCard('Qwen3.5-0.8B');
+    await tapInSettings(tester, find.descendant(of: qwenCard, matching: find.text('下载')));
     await settle(tester);
 
     expect(services.model.phase, ModelPhase.available);
     expect(onSettings(find.text('已下载，首次使用时加载到内存')), findsOneWidget);
-    // A downloaded model offers no download button.
-    expect(onSettings(find.text('下载')), findsNothing);
+    // A downloaded model offers no download button of its own.
+    expect(find.descendant(of: qwenCard, matching: find.text('下载')), findsNothing);
 
     await tester.tap(navDestination('翻译'));
     await settle(tester);
@@ -145,7 +166,8 @@ void main() {
     await settle(tester);
     expect(onSettings(find.text('使用中')), findsOneWidget);
 
-    await tester.tap(onSettings(find.text('切换')));
+    final secondCard = modelCard('MiniCPM5-1B');
+    await tapInSettings(tester, find.descendant(of: secondCard, matching: find.text('切换')));
     await settle(tester);
 
     expect(services.model.model.id, ModelCatalog.minicpm5_1b.id);
@@ -197,6 +219,36 @@ void main() {
     await tester.tap(navDestination('翻译'));
     await settle(tester);
     expect(onTranslate(find.text('原文')), findsOneWidget);
+  });
+
+  testWidgets('keeps the chat input text centred in its composer', (tester) async {
+    useTallWindow(tester);
+    withDownloadedModel();
+    await startApp(tester);
+
+    await tester.tap(navDestination('对话'));
+    await settle(tester);
+
+    final field = onChat(find.byType(TextField));
+    final text = find.descendant(of: field, matching: find.byType(EditableText));
+
+    /// Distance from the text to the pill's top edge minus the same distance
+    /// to its bottom edge. Zero means it sits in the middle.
+    double offCentre() {
+      final pill = tester.getRect(find.ancestor(of: field, matching: find.byType(Material)).first);
+      final rect = tester.getRect(text);
+      return (rect.top - pill.top) - (pill.bottom - rect.bottom);
+    }
+
+    expect(offCentre(), closeTo(0, 2), reason: 'empty field, hint only');
+
+    await tester.enterText(field, '你好');
+    await settle(tester);
+    expect(offCentre(), closeTo(0, 2), reason: 'one line of text');
+
+    await tester.enterText(field, '第一行\n第二行\n第三行');
+    await settle(tester);
+    expect(offCentre(), closeTo(0, 2), reason: 'three lines of text');
   });
 
   testWidgets('switches the theme from the settings page', (tester) async {

@@ -461,11 +461,20 @@ class _Composer extends StatelessWidget {
                   keyboardType: TextInputType.multiline,
                   textInputAction: TextInputAction.newline,
                   style: style,
+                  textAlignVertical: TextAlignVertical.center,
                   decoration: InputDecoration(
                     hintText: '给本地模型发个消息…',
-                    hintStyle: TextStyle(color: scheme.onSurfaceVariant.withValues(alpha: 0.6)),
+                    // Same metrics as the typed text, so the hint sits on the
+                    // same line and the field keeps one height.
+                    hintStyle: style?.copyWith(
+                      color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                    ),
                     isDense: true,
-                    contentPadding: const EdgeInsets.fromLTRB(20, 15, 8, 15),
+                    // Equal top and bottom padding keeps the single line
+                    // centred; the composer row is bottom-aligned, so the
+                    // padding also has to make the field as tall as the
+                    // button beside it.
+                    contentPadding: const EdgeInsets.fromLTRB(20, 18, 8, 18),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
@@ -474,7 +483,9 @@ class _Composer extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 6, 6, 6),
+              // Vertical padding stays below the text field's own, so the
+              // field sets the pill height and its text stays centred.
+              padding: const EdgeInsets.fromLTRB(4, 5, 6, 5),
               child: generating
                   ? IconButton.filled(
                       tooltip: '停止生成',
