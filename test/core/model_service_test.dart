@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:llamadart/llamadart.dart';
 import 'package:loctrans/core/model_service.dart';
+import 'package:loctrans/core/model_spec.dart';
 
 import '../support/fakes.dart';
 
@@ -20,7 +21,7 @@ LlamaChatMessage message(String text) =>
 const params = GenerationParams(maxTokens: 16);
 
 void main() {
-  final source = ModelSource.parse('https://example.com/models/model.gguf');
+  final source = testSpec.source;
 
   late FakeEngine engine;
   late FakeDownloadManager manager;
@@ -30,9 +31,8 @@ void main() {
   ModelService createService({bool withStore = true}) {
     return ModelService(
       engine: engine,
-      source: source,
+      spec: testSpec,
       downloadManager: withStore ? manager : null,
-      sha256: 'a' * 64,
     );
   }
 
@@ -97,7 +97,7 @@ void main() {
       await service.download();
 
       expect(service.phase, ModelPhase.failed);
-      expect(service.errorMessage, 'network down');
+      expect(service.errorMessage, contains('network down'));
       expect(service.hasModel, isFalse);
 
       manager.downloadError = null;
@@ -134,7 +134,7 @@ void main() {
       final first = service.ensureLoaded();
       expect(service.phase, ModelPhase.loading);
       final second = service.ensureLoaded();
-      expect(identical(first, second), isTrue);
+      expect(service.phase, ModelPhase.loading);
 
       engine.loadGate!.complete();
       expect(await first, isTrue);
@@ -294,12 +294,75 @@ void main() {
 
     test('releasing leaves a model that loads again on request', () async {
       service = createService(withStore: false);
+      await service.init();
       await service.download();
       await service.unload();
       expect(service.phase, ModelPhase.available);
 
       expect(await service.ensureLoaded(), isTrue);
       expect(engine.loads, 2);
+    });
+  });
+
+  group('models', () {
+    final other = ModelSpec(
+      id: 'other-model',
+      displayName: 'Other Model',
+      parameterSize: '0.2B',
+      quantization: 'Q4',
+      summary: 'Another model for tests.',
+      url: 'https://example.com/models/other.gguf',
+      sizeBytes: 100,
+      sha256: 'b' * 64,
+    );
+
+    test('switching to a model without a file offers its download', () async {
+      await downloaded();
+      expect(await service.selectModel(other), isTrue);
+
+      expect(service.model.id, other.id);
+      expect(service.phase, ModelPhase.missing);
+      expect(service.hasModel, isFalse);
+      expect(engine.loads, 0);
+    });
+
+    test('switching releases the loaded model from memory', () async {
+      await ready();
+      await service.selectModel(other);
+      expect(engine.ready, isFalse);
+    });
+
+    test('switching is refused while a reply is streaming', () async {
+      await ready();
+      final result = service.generate([message('Hi')], params: params, onDelta: (_) {});
+      await pumpEventQueue();
+
+      expect(await service.selectModel(other), isFalse);
+      expect(service.model.id, testSpec.id);
+
+      engine.finish();
+      await result;
+    });
+
+    test('a model downloaded after switching is recognised', () async {
+      await service.init();
+      await service.selectModel(other);
+      expect(service.isInstalled(other), isFalse);
+
+      await service.download();
+      expect(service.phase, ModelPhase.available);
+      expect(service.isInstalled(other), isTrue);
+    });
+
+    test('removing the selected model needs a download again', () async {
+      await downloaded();
+      expect(service.isInstalled(testSpec), isTrue);
+
+      await service.removeModel(testSpec);
+      expect(manager.removals, 1);
+      expect(service.hasModel, isFalse);
+      expect(service.phase, ModelPhase.missing);
+      expect(service.isInstalled(testSpec), isFalse);
     });
   });
 

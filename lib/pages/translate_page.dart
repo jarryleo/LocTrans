@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 
 import '../app_services.dart';
 import '../core/model_service.dart';
-import '../core/model_spec.dart';
 import '../core/settings_controller.dart';
 import '../core/translate_controller.dart';
 import '../core/translator.dart';
@@ -87,7 +86,7 @@ class _TranslatePageState extends State<TranslatePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ModelBanner(model: model),
+        ModelBanner(model: model, onManage: services.pages.showSettings),
         _SourceCard(
           controller: _input,
           enabled: !translate.isTranslating,
@@ -312,13 +311,14 @@ class _Controls extends StatelessWidget {
   }
 
   String? _hint() {
-    if (translate.isTranslating) {
-      if (model.phase == ModelPhase.loading) return '首次使用需要把模型加载到内存，请稍候…';
-    } else if (model.phase == ModelPhase.available && hasText) {
-      return '首次翻译需要先加载模型，会多等一会儿';
+    if (translate.isTranslating && model.phase == ModelPhase.loading) {
+      return '首次使用需要把模型加载到内存，请稍候…';
     }
     if (target.autoSwitched) return '检测到中文，将翻译成英语';
     if (!translate.isTranslating && model.isGenerating) return '对话页正在生成回复，请稍候';
+    if (!translate.isTranslating && model.phase == ModelPhase.available && hasText) {
+      return '首次翻译需要先加载模型，会多等一会儿';
+    }
     return null;
   }
 }
@@ -493,8 +493,8 @@ class _ModelFootnote extends StatelessWidget {
         Expanded(
           child: Text(
             ready
-                ? '${ModelSpec.displayName} 已加载到内存'
-                : '模型已下载，点击翻译时才会加载到内存',
+                ? '${model.displayName} 已加载到内存'
+                : '${model.displayName} 已下载，点击翻译时才会加载到内存',
             style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
           ),
         ),

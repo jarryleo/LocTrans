@@ -2,16 +2,21 @@ import 'package:flutter/material.dart';
 
 import '../core/format.dart';
 import '../core/model_service.dart';
-import '../core/model_spec.dart';
 
 /// Tells the user what the model is doing whenever that needs their attention:
 /// a download to start, cancel or retry, or a load to wait for.
 ///
 /// It takes no space once the model is downloaded and out of the way.
+///
+/// Choosing and downloading models happens on the settings page, so the
+/// download prompt sends the user there with [onManage].
 class ModelBanner extends StatelessWidget {
-  const ModelBanner({super.key, required this.model});
+  const ModelBanner({super.key, required this.model, required this.onManage});
 
   final ModelService model;
+
+  /// Opens the settings page, where the model is picked and downloaded.
+  final VoidCallback onManage;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +29,7 @@ class ModelBanner extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.only(bottom: 16),
           child: model.phase.needsAttention
-              ? _Banner(model)
+              ? _Banner(model, onManage)
               : const SizedBox(width: double.infinity),
         ),
       ),
@@ -33,9 +38,10 @@ class ModelBanner extends StatelessWidget {
 }
 
 class _Banner extends StatelessWidget {
-  const _Banner(this.model);
+  const _Banner(this.model, this.onManage);
 
   final ModelService model;
+  final VoidCallback onManage;
 
   @override
   Widget build(BuildContext context) {
@@ -59,14 +65,15 @@ class _Banner extends StatelessWidget {
         trailing = const [];
       case ModelPhase.missing:
         badge = _BadgeIcon(Icons.cloud_download_outlined, accent);
-        title = '下载本地模型';
-        subtitle = '${ModelSpec.displayName} · 约 ${formatBytes(ModelSpec.sizeBytes)}';
+        title = '还没有可用的模型';
+        subtitle =
+            '${model.displayName} · 约 ${formatBytes(model.model.sizeBytes)}，到设置页选择并下载';
         progress = null;
         trailing = [
           FilledButton.icon(
-            onPressed: model.download,
-            icon: const Icon(Icons.download_rounded, size: 18),
-            label: const Text('下载'),
+            onPressed: onManage,
+            icon: const Icon(Icons.tune_rounded, size: 18),
+            label: const Text('去设置'),
           ),
         ];
       case ModelPhase.downloading:

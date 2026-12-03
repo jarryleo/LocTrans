@@ -1,6 +1,19 @@
 import 'dart:async';
 
 import 'package:llamadart/llamadart.dart';
+import 'package:loctrans/core/model_spec.dart';
+
+/// The model the tests run, kept tiny so checks read clearly.
+final ModelSpec testSpec = ModelSpec(
+  id: 'test-model',
+  displayName: 'Test Model',
+  parameterSize: '0.1B',
+  quantization: 'Q4',
+  summary: 'A model for tests.',
+  url: 'https://example.com/models/model.gguf',
+  sizeBytes: FakeDownloadManager.sizeBytes,
+  sha256: 'a' * 64,
+);
 
 /// An engine that loads whatever it is given, and replies with whatever a
 /// test sends it.
@@ -73,18 +86,24 @@ class FakeEngine implements LlamaEngine {
   /// Ends the running generation. [atLimit] marks the reply as cut short.
   void finish({bool atLimit = false}) {
     final generation = _generation!;
-    generation.add(_chunk({'finish_reason': atLimit ? 'length' : 'stop'}));
+    generation.add(
+      _chunk(const <String, dynamic>{}, finishReason: atLimit ? 'length' : 'stop'),
+    );
     unawaited(generation.close());
   }
 
-  static LlamaCompletionChunk _chunk(Map<String, dynamic> delta) {
+  static LlamaCompletionChunk _chunk(Map<String, dynamic> delta, {String? finishReason}) {
     return LlamaCompletionChunk.fromJson({
       'id': 'chunk',
       'object': 'chat.completion.chunk',
       'created': 0,
       'model': 'fake',
       'choices': [
-        {'index': 0, 'delta': delta},
+        {
+          'index': 0,
+          'delta': delta,
+          if (finishReason != null) 'finish_reason': finishReason,
+        },
       ],
     });
   }
@@ -148,7 +167,9 @@ class FakeDownloadManager implements ModelDownloadManager {
   }) async {
     if (options.cachePolicy == ModelCachePolicy.cacheOnly) {
       final cached = entry;
-      if (cached == null) throw LlamaStateException('No cached model is available.');
+      if (cached == null || cached.cacheKey != source.cacheKey) {
+        throw LlamaStateException('No cached model is available.');
+      }
       return cached;
     }
     downloads++;

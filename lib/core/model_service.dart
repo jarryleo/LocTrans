@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:llamadart/llamadart.dart';
 
 import 'format.dart';
+import 'model_spec.dart';
 
 /// Where the model stands from the user's point of view.
 enum ModelPhase {
@@ -51,39 +52,45 @@ class GenerationResult {
 
 /// Owns the model file and the engine.
 ///
-/// The file is downloaded only when the user asks for it, and loaded into
-/// memory only when something needs it, so starting the app costs neither
-/// network nor the memory the model takes. One generation runs at a time.
+/// One model of [ModelCatalog] is selected at a time. The file is downloaded
+/// only when the user asks for it, and loaded into memory only when something
+/// needs it, so starting the app costs neither network nor the memory the
+/// model takes. One generation runs at a time.
 class ModelService extends ChangeNotifier {
-  /// Creates a service that runs [source] on [engine].
+  /// Creates a service that runs [spec] on [engine].
   ///
   /// [downloadManager] stores the file on platforms with a file system, and
-  /// checks it against [sha256] after each download. Leave it out on the web,
-  /// where the browser downloads the model as part of loading it.
+  /// checks it against [ModelSpec.sha256] after each download. Leave it out on
+  /// the web, where the browser downloads the model as part of loading it.
   ModelService({
     required LlamaEngine engine,
-    required ModelSource source,
+    required ModelSpec spec,
     ModelDownloadManager? downloadManager,
-    String? sha256,
     ModelParams params = const ModelParams(contextSize: 8192),
   }) : _engine = engine,
-       _source = source,
+       _spec = spec,
+       _source = spec.source,
        _downloadManager = downloadManager,
-       _sha256 = sha256,
        _params = params;
 
   final LlamaEngine _engine;
-  final ModelSource _source;
   final ModelDownloadManager? _downloadManager;
-  final String? _sha256;
   final ModelParams _params;
+
+  /// The selected model, and where its file comes from.
+  ModelSpec _spec;
+  ModelSource _source;
 
   ModelPhase _phase = ModelPhase.checking;
   String? _errorMessage;
 
+  /// The models of [ModelCatalog] whose files are on disk, as last checked.
+  final Set<String> _installed = {};
+
   /// What to load next: the downloaded file, or on the web its address.
   LlamaModel? _model;
   Future<bool>? _loading;
+  Future<void>? _downloadJob;
   ModelDownloadController? _download;
   StreamSubscription<ModelDownloadTaskSnapshot>? _downloadEvents;
   StreamSubscription<LlamaCompletionChunk>? _generation;
@@ -99,6 +106,12 @@ class ModelService extends ChangeNotifier {
 
   ModelPhase get phase => _phase;
 
+  /// The selected model.
+  ModelSpec get model => _spec;
+
+  /// Name of the selected model, ready for the interface.
+  String get displayName => _spec.displayName;
+
   /// Why the last download or load attempt failed, in [ModelPhase.failed].
   String? get errorMessage => _errorMessage;
 
@@ -107,7 +120,8 @@ class ModelService extends ChangeNotifier {
   /// Whether a generation is running, from any page.
   bool get isGenerating => _isGenerating;
 
-  /// Whether the model is on disk, so it can be loaded without a download.
+  /// Whether the selected model is on disk, so it can be loaded without a
+  /// download.
   bool get hasModel => _model != null;
 
   /// Download completion from 0 to 1, or null while the total size is unknown.
@@ -133,11 +147,52 @@ class ModelService extends ChangeNotifier {
     _ => _isGenerating,
   };
 
+  /// Whether [model] has a file on disk.
+  ///
+  /// The selected model answers from its own state; the others are answered
+  /// from the last [refreshInstalled] check.
+  bool isInstalled(ModelSpec model) =>
+      model.id == _spec.id ? hasModel : _installed.contains(model.id);
+
   /// Looks for a model file that is already on disk. Call it once at startup.
   Future<void> init() async {
+    await _probe();
+    await refreshInstalled();
+  }
+
+  /// Checks which models of [ModelCatalog] are already downloaded.
+  ///
+  /// Settings calls this when it opens, so a model deleted from the disk by an
+  /// older build or by hand is reported as missing.
+  Future<void> refreshInstalled() async {
     final manager = _downloadManager;
+    _installed.clear();
     if (manager == null) {
       // The browser keeps the model itself, so there is nothing to look for.
+      _notify();
+      return;
+    }
+    for (final model in ModelCatalog.models) {
+      if (model.id == _spec.id) {
+        if (hasModel) _installed.add(model.id);
+        continue;
+      }
+      try {
+        if (await manager.get(model.source.cacheKey) != null) {
+          _installed.add(model.id);
+        }
+      } on LlamaException {
+        // An unreadable entry is the same as a missing one here.
+      }
+    }
+    _notify();
+  }
+
+  /// Looks for the selected model's file on disk, without loading it.
+  Future<void> _probe() async {
+    final manager = _downloadManager;
+    if (manager == null) {
+      _model = null;
       _setPhase(ModelPhase.missing);
       return;
     }
@@ -156,8 +211,42 @@ class ModelService extends ChangeNotifier {
     }
   }
 
-  /// Downloads the model file. Loading it waits for the first request.
-  Future<void> download() async {
+  /// Switches to [model], which may already be on disk or need a download.
+  ///
+  /// Anything in flight for the previous model is stopped first; the caller's
+  /// next request loads the new one. Returns false when a reply is being
+  /// generated, because the engine cannot change under it.
+  Future<bool> selectModel(ModelSpec model) async {
+    if (_disposed) return false;
+    if (model.id == _spec.id) return true;
+    if (_isGenerating) return false;
+    _download?.cancel();
+    final download = _downloadJob;
+    if (download != null) await download;
+    final loading = _loading;
+    if (loading != null) await loading;
+    if (_disposed) return false;
+
+    await _releaseEngineModel();
+    _spec = model;
+    _source = model.source;
+    _model = null;
+    _resetProgress();
+    _setPhase(ModelPhase.checking);
+    await _probe();
+    await refreshInstalled();
+    return true;
+  }
+
+  /// Downloads the selected model's file. Loading it waits for the first
+  /// request.
+  Future<void> download() {
+    final running = _downloadJob;
+    if (running != null) return running;
+    return _downloadJob = _startDownload().whenComplete(() => _downloadJob = null);
+  }
+
+  Future<void> _startDownload() async {
     if (_busy || hasModel) return;
     final manager = _downloadManager;
     if (manager == null) return _downloadInBrowser();
@@ -171,10 +260,11 @@ class ModelService extends ChangeNotifier {
     try {
       final entry = await controller.start(
         _source,
-        options: ModelLoadOptions(sha256: _sha256),
+        options: ModelLoadOptions(sha256: _spec.sha256),
       );
       _model = LlamaModel(ModelSource.path(entry.filePath));
       _setPhase(ModelPhase.available);
+      await refreshInstalled();
     } on LlamaException {
       // The failed or cancelled snapshot has already set the phase.
     } finally {
@@ -208,7 +298,7 @@ class ModelService extends ChangeNotifier {
   /// Cancels a running download. A later download resumes from the partial file.
   void cancelDownload() => _download?.cancel();
 
-  /// Loads the model if it is not in memory yet.
+  /// Loads the selected model if it is not in memory yet.
   ///
   /// Returns whether the model is ready to use. It is false for a model that
   /// still has to be downloaded, or that failed to load.
@@ -248,6 +338,27 @@ class ModelService extends ChangeNotifier {
       // download reports either case if it matters.
     }
     await download();
+  }
+
+  /// Deletes [model]'s file from the disk to free the space it takes.
+  ///
+  /// The selected model is released from memory first, and afterwards needs a
+  /// download again. Nothing is deleted while a download, a load or a reply is
+  /// running.
+  Future<void> removeModel(ModelSpec model) async {
+    final manager = _downloadManager;
+    if (manager == null || _busy) return;
+    if (model.id == _spec.id) {
+      await _releaseEngineModel();
+      _model = null;
+    }
+    try {
+      await manager.remove(model.source.cacheKey);
+    } on LlamaException {
+      // Nothing cached to remove, or another caller holds the entry.
+    }
+    if (model.id == _spec.id && !_disposed) _setPhase(ModelPhase.missing);
+    await refreshInstalled();
   }
 
   /// Generates a reply to [messages], calling [onDelta] with each piece of
@@ -307,9 +418,16 @@ class ModelService extends ChangeNotifier {
   @override
   Future<void> dispose() async {
     if (_disposed) return;
+    final download = _download;
     _disposed = true;
     await _downloadEvents?.cancel();
-    await _download?.dispose();
+    _downloadEvents = null;
+    await download?.dispose();
+    if (download != null) {
+      // A download cut short by the app closing leaves nothing to load.
+      _download = null;
+      _phase = ModelPhase.missing;
+    }
     _engine.cancelGeneration();
     await _generation?.cancel();
     await _engine.dispose();
@@ -327,6 +445,16 @@ class ModelService extends ChangeNotifier {
     if (_disposed) return false;
     _setPhase(ModelPhase.ready);
     return true;
+  }
+
+  /// Frees the memory the engine holds, so the file can be deleted or replaced.
+  Future<void> _releaseEngineModel() async {
+    if (_phase != ModelPhase.ready) return;
+    try {
+      await _engine.unloadModel();
+    } on LlamaException {
+      // The next load replaces whatever is held either way.
+    }
   }
 
   void _onDownloadEvent(ModelDownloadTaskSnapshot snapshot) {

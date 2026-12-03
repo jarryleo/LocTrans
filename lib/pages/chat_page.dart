@@ -88,7 +88,10 @@ class _ChatPageState extends State<ChatPage> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        ModelBanner(model: widget.services.model),
+        ModelBanner(
+          model: widget.services.model,
+          onManage: widget.services.pages.showSettings,
+        ),
         Expanded(
           child: Center(
             child: ConstrainedBox(

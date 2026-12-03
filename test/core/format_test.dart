@@ -8,7 +8,7 @@ void main() {
       expect(formatBytes(0), '0 B');
       expect(formatBytes(1023), '1023 B');
       expect(formatBytes(1536), '1.5 KB');
-      expect(formatBytes(ModelSpec.sizeBytes), '507.9 MB');
+      expect(formatBytes(ModelCatalog.qwen3_5_0_8b.sizeBytes), '507.8 MB');
       expect(formatBytes(5 * 1024 * 1024 * 1024), '5.0 GB');
     });
   });

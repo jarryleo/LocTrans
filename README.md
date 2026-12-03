@@ -7,7 +7,7 @@
 
 ![Flutter](https://img.shields.io/badge/Flutter-3.50.1-02569B?logo=flutter&logoColor=white)
 ![Platform](https://img.shields.io/badge/Windows%2010%2B%20%7C%20Android%207.0%2B-4C6BF5)
-![Model](https://img.shields.io/badge/Model-Qwen3.5--0.8B%20Q4__K__M-6B5B95)
+![Model](https://img.shields.io/badge/Model-Qwen3.5--0.8B%20%7C%20MiniCPM5--1B-6B5B95)
 ![Version](https://img.shields.io/badge/Version-1.0.0-2EA043)
 
 Built with Flutter and [llamadart](https://pub.dev/packages/llamadart) (llama.cpp), running a GGUF model directly on the device. Ships for Windows and Android; the same code builds for macOS / iOS / Linux / Web.
@@ -25,7 +25,7 @@ Built with Flutter and [llamadart](https://pub.dev/packages/llamadart) (llama.cp
 
 More builds on the [Releases](https://github.com/jarryleo/LocTrans/releases) page.
 
-> **The installers do not bundle the model.** On first use the app downloads Qwen3.5-0.8B (about 508 MB), then loads it into memory. No network is needed after that.
+> **The installers do not bundle the model.** On first use, open **Settings**, pick a model — Qwen3.5-0.8B (about 508 MB) or MiniCPM5-1B (about 656 MB) — and download it. It is loaded into memory on the first request, and no network is needed after that.
 
 ### Features
 
@@ -33,19 +33,20 @@ More builds on the [Releases](https://github.com/jarryleo/LocTrans/releases) pag
 - **Automatic direction** — with Chinese selected as the target, Chinese input is translated into English; every other selection is honoured as-is.
 - **14 target languages** — Chinese, English, Japanese, Korean, French, German, Spanish, Portuguese, Italian, Russian, Arabic, Thai, Vietnamese, Indonesian.
 - **Chat page** — free-form conversation with the local model, streamed, copyable, with a "New chat" action.
-- **Lazy model lifecycle** — nothing is loaded at startup; the first request loads the model. Downloads show progress, speed and ETA, are verified against SHA-256, and can be released from memory when idle.
+- **Settings page** — pick and switch between models at any time, download or delete model files, and choose the theme.
+- **Lazy model lifecycle** — nothing is loaded at startup; the first request loads the selected model. Downloads show progress, speed and ETA, are verified against SHA-256, and can be released from memory when idle. Switching models releases the old one first.
 - **Material 3 UI** — light / dark / system theme, bottom navigation on narrow windows, a rail on wide ones.
 
-### Model
+### Models
 
-| Item | Value |
-| --- | --- |
-| Model | Qwen3.5-0.8B (GGUF, Q4_K_M) |
-| File size | 532,517,120 bytes (~508 MB) |
-| URL | `https://modelscope.cn/models/unsloth/Qwen3.5-0.8B-GGUF/resolve/master/Qwen3.5-0.8B-Q4_K_M.gguf` |
-| SHA-256 | `bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517` |
+| Item | Qwen3.5-0.8B (default) | MiniCPM5-1B |
+| --- | --- | --- |
+| Quantization | Q4_K_M | Q4_K_M |
+| File size | 532,517,120 bytes (~508 MB) | 688,065,920 bytes (~656 MB) |
+| URL | `https://modelscope.cn/models/unsloth/Qwen3.5-0.8B-GGUF/resolve/master/Qwen3.5-0.8B-Q4_K_M.gguf` | `https://modelscope.cn/models/OpenBMB/MiniCPM5-1B-GGUF/resolve/master/MiniCPM5-1B-Q4_K_M.gguf` |
+| SHA-256 | `bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517` | `81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa` |
 
-These values live in `lib/core/model_spec.dart`; change URL, size and checksum together if you swap the model.
+Both entries live in `ModelCatalog` in `lib/core/model_spec.dart`. To offer another model, add a `ModelSpec` to its `models` list with an id, name, URL, size and checksum; the settings page, remembered choice and download UI follow automatically.
 
 ### Build from source
 
@@ -78,13 +79,14 @@ flutter build apk --release
 lib/
 ├── main.dart              # entry point
 ├── app_services.dart      # dependency wiring: settings, model, controllers
-├── app.dart               # app shell: navigation, theme switching
+├── app.dart               # app shell: navigation
 ├── core/                  # business logic (plain Dart, no widgets)
-│   ├── model_service.dart # download / load / generate state machine
+│   ├── model_service.dart # download / load / switch / generate state machine
+│   ├── model_spec.dart    # model catalog: URL, size and SHA-256 per model
 │   ├── translator.dart    # script detection, target resolution, prompts, cleanup
 │   ├── chat_controller.dart, translate_controller.dart
-│   ├── languages.dart, model_spec.dart, settings_controller.dart
-├── pages/                 # translate page, chat page
+│   ├── page_navigation.dart, languages.dart, settings_controller.dart
+├── pages/                 # translate page, chat page, settings page
 ├── widgets/               # language menu, model banner, shared widgets
 └── theme.dart             # Material 3 light and dark themes
 ```
@@ -93,14 +95,14 @@ Development conventions and known issues: [AGENTS.md](AGENTS.md). Product spec (
 
 ### Notes and limitations
 
-- The first run must download the model; afterwards the app is fully offline unless you trigger another download.
+- The first run must download a model (pick one in Settings); afterwards the app is fully offline unless you trigger another download.
 - Translations are prompted to output the translation only, capped at 1536 tokens per request — very long input can be truncated, and the UI says so.
-- A 0.8B model trades accuracy for size and speed; long sentences and low-resource languages are weaker than larger models. It is meant for everyday short text.
-- Translation and chat share one model instance, so only one generation runs at a time.
+- The 0.8B model trades accuracy for size and speed; MiniCPM5-1B is stronger but larger and slower. Neither is meant for long documents.
+- Translation and chat share one model instance, so only one generation runs at a time, and switching models releases the old one from memory.
 
 ### Credits
 
-On-device inference by [llamadart](https://pub.dev/packages/llamadart) and [llama.cpp](https://github.com/ggml-org/llama.cpp). Model by [Qwen](https://github.com/QwenLM), published as [unsloth/Qwen3.5-0.8B-GGUF](https://modelscope.cn/models/unsloth/Qwen3.5-0.8B-GGUF) on [ModelScope](https://modelscope.cn).
+On-device inference by [llamadart](https://pub.dev/packages/llamadart) and [llama.cpp](https://github.com/ggml-org/llama.cpp). Models by [Qwen](https://github.com/QwenLM) ([unsloth/Qwen3.5-0.8B-GGUF](https://modelscope.cn/models/unsloth/Qwen3.5-0.8B-GGUF)) and [OpenBMB](https://github.com/OpenBMB) ([MiniCPM5-1B-GGUF](https://modelscope.cn/models/OpenBMB/MiniCPM5-1B-GGUF)) on [ModelScope](https://modelscope.cn).
 
 ---
 
@@ -115,7 +117,7 @@ On-device inference by [llamadart](https://pub.dev/packages/llamadart) and [llam
 
 更多版本见 [Releases](https://github.com/jarryleo/LocTrans/releases)。
 
-> **安装包不含模型文件。** 首次使用需在应用内下载 Qwen3.5-0.8B（约 508 MB），之后才会加载到内存；此后除主动重新下载外完全离线。
+> **安装包不含模型文件。** 首次使用请打开**设置**，选择并下载一个模型：Qwen3.5-0.8B（约 508 MB）或 MiniCPM5-1B（约 656 MB）。第一次翻译或对话时才加载到内存，此后除主动重新下载外完全离线。
 
 ### 功能
 
@@ -123,19 +125,20 @@ On-device inference by [llamadart](https://pub.dev/packages/llamadart) and [llam
 - **自动判断方向**：目标语言选为中文时，输入中文自动翻成英文；其余情况严格按所选目标语言翻译。
 - **14 种目标语言**：中文、英语、日语、韩语、法语、德语、西班牙语、葡萄牙语、意大利语、俄语、阿拉伯语、泰语、越南语、印尼语。
 - **对话页**：和本地模型自由聊天，流式输出、可复制、可随时「新对话」。
-- **模型懒加载**：启动时不占内存，第一次翻译或对话才加载；下载时显示进度、速度与剩余时间，完成后校验 SHA-256，闲置时可手动「释放内存」。
+- **设置页**：随时选择、切换本地模型，下载或删除模型文件，并设置皮肤（浅色 / 深色 / 跟随系统）。
+- **模型懒加载**：启动时不占内存，第一次翻译或对话才加载所选的模型；下载时显示进度、速度与剩余时间，完成后校验 SHA-256，闲置时可手动「释放内存」；切换模型会先释放旧模型。
 - **Material 3 UI**：浅色 / 深色 / 跟随系统，窄屏底部导航、宽屏侧边导航。
 
 ### 模型
 
-| 项 | 值 |
-| --- | --- |
-| 模型 | Qwen3.5-0.8B（GGUF, Q4_K_M） |
-| 文件大小 | 532,517,120 字节（约 508 MB） |
-| 下载地址 | `https://modelscope.cn/models/unsloth/Qwen3.5-0.8B-GGUF/resolve/master/Qwen3.5-0.8B-Q4_K_M.gguf` |
-| SHA-256 | `bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517` |
+| 项 | Qwen3.5-0.8B（默认） | MiniCPM5-1B |
+| --- | --- | --- |
+| 量化 | Q4_K_M | Q4_K_M |
+| 文件大小 | 532,517,120 字节（约 508 MB） | 688,065,920 字节（约 656 MB） |
+| 下载地址 | `https://modelscope.cn/models/unsloth/Qwen3.5-0.8B-GGUF/resolve/master/Qwen3.5-0.8B-Q4_K_M.gguf` | `https://modelscope.cn/models/OpenBMB/MiniCPM5-1B-GGUF/resolve/master/MiniCPM5-1B-Q4_K_M.gguf` |
+| SHA-256 | `bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517` | `81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa` |
 
-模型信息与校验值硬编码在 `lib/core/model_spec.dart`，更换模型时需同时更新下载地址、大小和校验值。
+两条都登记在 `lib/core/model_spec.dart` 的 `ModelCatalog` 里。要再增一个模型，只需往 `models` 列表加一条 `ModelSpec`（id、名称、地址、大小、校验值），设置页、记住用户的选择、下载界面都会自动跟上。
 
 ### 从源码构建
 
@@ -168,13 +171,14 @@ flutter build apk --release
 lib/
 ├── main.dart              # 入口
 ├── app_services.dart      # 依赖组装：设置、模型、控制器
-├── app.dart               # 应用外壳：导航、主题切换
+├── app.dart               # 应用外壳：导航
 ├── core/                  # 业务逻辑（纯 Dart，无 Widget 依赖）
-│   ├── model_service.dart # 下载 / 加载 / 生成的状态机
+│   ├── model_service.dart # 下载 / 加载 / 切换 / 生成的状态机
+│   ├── model_spec.dart    # 模型目录：每个模型的地址、大小、SHA-256
 │   ├── translator.dart    # 语种判断、目标语言解析、提示词与清洗
 │   ├── chat_controller.dart, translate_controller.dart
-│   ├── languages.dart, model_spec.dart, settings_controller.dart
-├── pages/                 # 翻译页、对话页
+│   ├── page_navigation.dart, languages.dart, settings_controller.dart
+├── pages/                 # 翻译页、对话页、设置页
 ├── widgets/               # 语言菜单、模型状态条等通用组件
 └── theme.dart             # Material 3 明暗主题
 ```
@@ -183,11 +187,11 @@ lib/
 
 ### 说明与限制
 
-- 首次使用必须联网下载模型；之后除主动重新下载外完全离线。
+- 首次使用必须联网下载模型（在设置页选择）；之后除主动重新下载外完全离线。
 - 翻译提示词限定「只输出译文」，单次输出上限 1536 tokens，超长文本可能被截断（界面会提示）。
-- 0.8B 小模型追求体积与速度，长句和低资源语种的准确性不如大模型，适合日常短文本。
-- 翻译与对话共用一个模型实例，同一时间只跑一个生成任务。
+- Qwen3.5-0.8B 追求体积与速度；MiniCPM5-1B 能力更强但更大、更慢。两者都适合日常短文本，不适合长文档。
+- 翻译与对话共用一个模型实例，同一时间只跑一个生成任务；切换模型会先释放旧模型占用的内存。
 
 ### 致谢
 
-[llamadart](https://pub.dev/packages/llamadart) 与 [llama.cpp](https://github.com/ggml-org/llama.cpp) 提供端侧推理；模型来自 [Qwen](https://github.com/QwenLM)（[ModelScope](https://modelscope.cn) 上的 [unsloth/Qwen3.5-0.8B-GGUF](https://modelscope.cn/models/unsloth/Qwen3.5-0.8B-GGUF)）。
+[llamadart](https://pub.dev/packages/llamadart) 与 [llama.cpp](https://github.com/ggml-org/llama.cpp) 提供端侧推理；模型来自 [Qwen](https://github.com/QwenLM)（[unsloth/Qwen3.5-0.8B-GGUF](https://modelscope.cn/models/unsloth/Qwen3.5-0.8B-GGUF)）与 [OpenBMB](https://github.com/OpenBMB)（[MiniCPM5-1B-GGUF](https://modelscope.cn/models/OpenBMB/MiniCPM5-1B-GGUF)），均发布于 [ModelScope](https://modelscope.cn)。

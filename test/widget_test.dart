@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:llamadart/llamadart.dart';
 import 'package:loctrans/app.dart';
 import 'package:loctrans/app_services.dart';
 import 'package:loctrans/core/model_service.dart';
+import 'package:loctrans/core/model_spec.dart';
 import 'package:loctrans/core/settings_controller.dart';
+import 'package:loctrans/pages/settings_page.dart';
+import 'package:loctrans/pages/translate_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
@@ -15,14 +17,45 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 400));
 }
 
+/// Lets a finished stream deliver its close event, then rebuilds the pages.
+///
+/// The close travels through real asynchronous work, which a pumped frame
+/// alone does not run in a widget test.
+Future<void> finishGeneration(WidgetTester tester) async {
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+  await settle(tester);
+}
+
+/// Gives the test window a phone-shaped but tall viewport, so the bottom
+/// navigation bar is used and a settings page fits without scrolling.
+void useTallWindow(WidgetTester tester) {
+  tester.view.physicalSize = const Size(400, 1400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+/// The destination in the navigation bar with [label].
+Finder navDestination(String label) =>
+    find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
+
+/// Text inside the translate page, which is the page shown at startup.
+///
+/// Every page stays alive in the shell, so a plain text finder would also
+/// match the same label on a hidden page.
+Finder onTranslate(Finder finder) =>
+    find.descendant(of: find.byType(TranslatePage), matching: finder);
+
+Finder onSettings(Finder finder) =>
+    find.descendant(of: find.byType(SettingsPage), matching: finder);
+
 /// Finds the translate button by its label, wherever the page lays it out.
 Finder translateButton() => find.ancestor(
-  of: find.text('翻译'),
+  of: onTranslate(find.text('翻译')),
   matching: find.bySubtype<FilledButton>(),
 );
 
 void main() {
-  final source = ModelSource.parse('https://example.com/models/model.gguf');
+  final spec = ModelCatalog.qwen3_5_0_8b;
 
   late FakeEngine engine;
   late FakeDownloadManager manager;
@@ -34,7 +67,7 @@ void main() {
     manager = FakeDownloadManager();
     services = AppServices(
       settings: SettingsController(await SharedPreferences.getInstance())..load(),
-      model: ModelService(engine: engine, source: source, downloadManager: manager),
+      model: ModelService(engine: engine, spec: spec, downloadManager: manager),
     );
   });
 
@@ -47,61 +80,91 @@ void main() {
 
   /// Downloads the model before the app looks for it.
   void withDownloadedModel() {
-    manager.entry = FakeDownloadManager.entryFor(source);
+    manager.entry = FakeDownloadManager.entryFor(spec.source);
   }
 
-  testWidgets('offers the download first, and loads the model only when translating', (
-    tester,
-  ) async {
+  testWidgets('sends the user to settings to download, then translates', (tester) async {
+    useTallWindow(tester);
     await startApp(tester);
 
-    expect(find.text('下载本地模型'), findsOneWidget);
-    expect(find.textContaining('507.9 MB'), findsOneWidget);
+    expect(onTranslate(find.text('还没有可用的模型')), findsOneWidget);
+    expect(onTranslate(find.textContaining('507.8 MB')), findsOneWidget);
     expect(tester.widget<ButtonStyleButton>(translateButton()).onPressed, isNull);
 
-    await tester.tap(find.text('下载'));
+    await tester.tap(onTranslate(find.text('去设置')));
+    await settle(tester);
+    expect(onSettings(find.text('本地模型')), findsOneWidget);
+
+    await tester.tap(onSettings(find.text('下载')));
     await settle(tester);
 
-    expect(find.text('下载本地模型'), findsNothing);
-    expect(find.text('模型已下载，点击翻译时才会加载到内存'), findsOneWidget);
+    expect(services.model.phase, ModelPhase.available);
+    expect(onSettings(find.text('已下载，首次使用时加载到内存')), findsOneWidget);
+    // A downloaded model offers no download button.
+    expect(onSettings(find.text('下载')), findsNothing);
+
+    await tester.tap(navDestination('翻译'));
+    await settle(tester);
+    expect(onTranslate(find.text('Qwen3.5-0.8B 已下载，点击翻译时才会加载到内存')), findsOneWidget);
     expect(engine.loads, 0);
 
-    await tester.enterText(find.byType(TextField), 'Hello');
+    await tester.enterText(onTranslate(find.byType(TextField)), 'Hello');
     await tester.pump();
     await tester.tap(translateButton());
     await tester.pump();
     expect(engine.loads, 1);
-    expect(find.text('停止'), findsOneWidget);
+    expect(onTranslate(find.text('停止')), findsOneWidget);
 
     engine.emit('你好');
     await tester.pump(const Duration(milliseconds: 60));
-    expect(find.textContaining('你好'), findsOneWidget);
+    expect(onTranslate(find.textContaining('你好')), findsOneWidget);
 
     engine.finish();
+    await finishGeneration(tester);
+    expect(onTranslate(find.text('你好')), findsOneWidget);
+    expect(onTranslate(find.text('Qwen3.5-0.8B 已加载到内存')), findsOneWidget);
+  });
+
+  testWidgets('switches models from settings and remembers the choice', (tester) async {
+    useTallWindow(tester);
+    withDownloadedModel();
+    await startApp(tester);
+
+    await tester.tap(navDestination('设置'));
     await settle(tester);
-    expect(find.text('你好'), findsOneWidget);
-    expect(find.text('Qwen3.5-0.8B 已加载到内存'), findsOneWidget);
+    expect(onSettings(find.text('使用中')), findsOneWidget);
+
+    await tester.tap(onSettings(find.text('切换')));
+    await settle(tester);
+
+    expect(services.model.model.id, ModelCatalog.minicpm5_1b.id);
+    expect(services.settings.modelId, ModelCatalog.minicpm5_1b.id);
+    expect(services.model.phase, ModelPhase.missing);
+    expect(onSettings(find.text('使用中')), findsOneWidget);
+    expect(onSettings(find.text('尚未下载')), findsOneWidget);
   });
 
   testWidgets('announces that Chinese input goes to English', (tester) async {
+    useTallWindow(tester);
     withDownloadedModel();
     await startApp(tester);
 
-    await tester.enterText(find.byType(TextField), '今天天气不错');
+    await tester.enterText(onTranslate(find.byType(TextField)), '今天天气不错');
     await tester.pump();
-    expect(find.text('检测到中文，将翻译成英语'), findsOneWidget);
+    expect(onTranslate(find.text('检测到中文，将翻译成英语')), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), 'Nice weather today');
+    await tester.enterText(onTranslate(find.byType(TextField)), 'Nice weather today');
     await tester.pump();
-    expect(find.text('检测到中文，将翻译成英语'), findsNothing);
-    expect(find.text('首次翻译需要先加载模型，会多等一会儿'), findsOneWidget);
+    expect(onTranslate(find.text('检测到中文，将翻译成英语')), findsNothing);
+    expect(onTranslate(find.text('首次翻译需要先加载模型，会多等一会儿')), findsOneWidget);
   });
 
   testWidgets('switches to the chat page and streams a reply', (tester) async {
+    useTallWindow(tester);
     withDownloadedModel();
     await startApp(tester);
 
-    await tester.tap(find.text('对话'));
+    await tester.tap(navDestination('对话'));
     await settle(tester);
     expect(find.text('和本地模型聊两句'), findsOneWidget);
 
@@ -115,26 +178,28 @@ void main() {
     expect(find.textContaining('《三体》'), findsOneWidget);
 
     engine.finish();
-    await settle(tester);
+    await finishGeneration(tester);
     expect(find.text('《三体》'), findsOneWidget);
     expect(find.text('新对话'), findsOneWidget);
 
     // Back on the first page, the earlier draft is still there.
-    await tester.tap(find.text('翻译'));
+    await tester.tap(navDestination('翻译'));
     await settle(tester);
-    expect(find.text('原文'), findsOneWidget);
+    expect(onTranslate(find.text('原文')), findsOneWidget);
   });
 
-  testWidgets('switches the theme from the app bar', (tester) async {
+  testWidgets('switches the theme from the settings page', (tester) async {
+    useTallWindow(tester);
     await startApp(tester);
 
-    await tester.tap(find.byIcon(Icons.brightness_auto_rounded));
+    await tester.tap(navDestination('设置'));
     await settle(tester);
-    await tester.tap(find.text('深色'));
+    await tester.tap(onSettings(find.text('深色')));
     await settle(tester);
 
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.themeMode, ThemeMode.dark);
+    expect(services.settings.themeMode, ThemeMode.dark);
   });
 
   testWidgets('moves the pages to a rail on a wide window', (tester) async {
@@ -147,3 +212,4 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
   });
 }
+

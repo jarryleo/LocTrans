@@ -34,7 +34,11 @@ class ChatController extends ChangeNotifier with ThrottledNotifications {
     if (source.isEmpty || _job != null || _model.isGenerating) {
       return Future.value();
     }
-    return _job = _send(source).whenComplete(() => _job = null);
+    return _job = _send(source).whenComplete(() {
+      _job = null;
+      // The last reply is complete: drop its streaming cursor.
+      notifyNow();
+    });
   }
 
   /// Stops the running reply and keeps what has been produced so far.

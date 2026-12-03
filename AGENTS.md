@@ -33,22 +33,31 @@ default `flutter`/`dart` on the upgraded 3.50.1 install.
 - `lib/app_services.dart` — composition root / DI. `bootstrap()` builds `SettingsController`
   and `ModelService` (web vs native paths differ), `AppServices.dispose()` tears everything down.
 - `lib/core/` — all business logic as `ChangeNotifier` controllers; **no Flutter widget imports**.
-  - `model_service.dart` — owns download/load/generate lifecycle (`ModelPhase` state machine).
+  - `model_service.dart` — owns download/load/generate lifecycle (`ModelPhase` state machine),
+    plus model switching: `selectModel()` releases the old model, probes the new file on disk,
+    and leaves loading to the next request.
+  - `model_spec.dart` — the **model catalog** (`ModelCatalog.models`). Each `ModelSpec` carries
+    id, display name, URL, size and SHA-256; adding an entry is all a new model needs.
   - `translator.dart` — script detection → target resolution → prompt construction + cleanup.
   - `chat_controller.dart`, `translate_controller.dart` — page-facing controllers over `ModelService`.
-  - `model_spec.dart` — the one model, its download URL, size, and hardcoded SHA-256.
+  - `page_navigation.dart` — which shell page is shown, so a page can send the user to settings.
   - `languages.dart` — `TargetLanguage` enum (name = persisted key, `promptName` = English prompt word).
-- `lib/pages/` — the two screens (translate, chat) + `lib/widgets/` — reusable widgets.
+- `lib/pages/` — the screens (translate, chat, settings) + `lib/widgets/` — reusable widgets.
 - `lib/theme.dart` — single `AppTheme` with `light`/`dark` `ThemeData` (Material 3).
 
 ## Rules and gotchas
 
 - **Model lifecycle is lazy and deliberate.** The app starts *without* loading the model;
-  only the first translate/chat request loads it. Don't load the model in startup code.
+  only the first translate/chat request loads the selected one. Don't load the model in startup code.
+- **Switching models goes through `AppServices.selectModel()`**, which persists the id
+  (`SettingsController.modelId`) and calls `ModelService.selectModel()`. That method cancels a
+  running download, releases the loaded model, then probes the new file. It refuses while a
+  reply is generating, so the engine never changes under a generation.
 - **`llamadart` builds only the `llama_cpp` runtime** — the `hooks.user_defines` block in
   `pubspec.yaml` excludes the LiteRT-LM runtime. Keep it that way unless you add a non-GGUF model.
 - **Web has no model file** — on `kIsWeb`, `ModelService` is built without a
-  `ModelDownloadManager` and the browser fetches the model during load.
+  `ModelDownloadManager` and the browser fetches the model during load. Switching still works
+  (the old model is unloaded), but settings cannot report or delete files there.
 - **Network access is granted per platform, and release differs from debug.** `INTERNET` must
   stay in `android/app/src/main/AndroidManifest.xml` — the debug/profile manifests only cover
   the Flutter tool, so a release APK without it cannot download the model. The macOS App Sandbox
@@ -56,20 +65,23 @@ default `flutter`/`dart` on the upgraded 3.50.1 install.
   `Release.entitlements`; without it downloads fail with `Operation not permitted`. iOS and
   Windows need nothing extra (HTTPS URL, no sandbox); the web build relies on modelscope.cn
   returning `Access-Control-Allow-Origin: *`.
-- **Model file & checksum are hardcoded in `core/model_spec.dart`.** If you swap the model,
-  update `sha256` (every native download is verified against it) and `sizeBytes` together.
+- **Model files and checksums live in `ModelCatalog` (`core/model_spec.dart`).** Add a `ModelSpec`
+  to `ModelCatalog.models` to offer a model; keep id stable (it is persisted), and set
+  `sizeBytes`/`sha256` from the host (ModelScope's `repo/files` API reports both; the `resolve`
+  address serves the file, the `file/view` page is HTML).
 - **UI strings are hardcoded Chinese literals** inside the widgets/controllers — there is no
   `.arb`/`intl` localization layer. Match the surrounding style when adding text.
-- **Tests use `test/support/fakes.dart`** (`FakeEngine`, `FakeDownloadManager`) instead of the
-  real engine; add fake behavior there for new states rather than reaching for the real runtime.
+- **Tests use `test/support/fakes.dart`** (`FakeEngine`, `FakeDownloadManager`, `testSpec`) instead
+  of the real engine; add fake behavior there for new states rather than reaching for the runtime.
+  A cached entry only matches the source whose `cacheKey` it was made for, as the real store does.
 - Controllers persist settings via `shared_preferences` using their `enum.name` as the key
-  (`SettingsController`, `TargetLanguage.fromName`). Keep those key/name strings stable.
+  (`SettingsController`, `TargetLanguage.fromName`). Keep those key/name strings stable;
+  `modelId` stores the selected `ModelSpec.id`.
 
 ## Current state / known issues
 
 - `flutter analyze` reports only `deprecated_member_use` info hints: `package:flutter/material.dart`
   is deprecated after 3.47 in favor of `package:material_ui/material_ui.dart`. These are non-blocking;
   no error/warning should remain after edits.
-- Some pre-existing `flutter test` cases fail at runtime (model-service phase/error-message,
-  controller cleanup, widget labels). They are unrelated to the SDK/`llamadart` compile alignment;
-  fix the corresponding product behavior or test expectation rather than forcing the fake runtime.
+- `flutter test` passes as of the settings-page work. Keep it green: the suite covers model
+  switching, the settings download flow, and the theme switch.

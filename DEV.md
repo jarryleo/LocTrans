@@ -8,10 +8,14 @@ UI现代且美观：
 
 次页：一个简易和AI对话的页面。
 
+设置页：选择、下载、删除本地模型，可随时切换模型；皮肤（浅色 / 深色 / 跟随系统）也在这里切换。
+
 本地模型加载依赖库参考：https://pub.dev/packages/llamadart
-默认APP不带模型文件，引导用户点击下载，显示下载进度。
+默认APP不带模型文件，引导用户点击跳转设置页下载，显示下载进度。
 程序启动先不加载模型到内存。当用户开始点击翻译，再开始加载模型。
-```
-小模型下载地址：
-https://modelscope.cn/models/unsloth/Qwen3.5-0.8B-GGUF/file/view/master/Qwen3.5-0.8B-Q4_K_M.gguf
-```
+模型清单要方便扩展：新增模型只需在模型目录里加一条（id、显示名、下载地址、文件大小、SHA-256），设置页、记忆选择、下载与切换逻辑自动生效。
+当前可选模型：
+- Qwen3.5-0.8B Q4_K_M（默认，约 508 MB）：
+  https://modelscope.cn/models/unsloth/Qwen3.5-0.8B-GGUF/resolve/master/Qwen3.5-0.8B-Q4_K_M.gguf
+- MiniCPM5-1B Q4_K_M（约 656 MB）：
+  https://modelscope.cn/models/OpenBMB/MiniCPM5-1B-GGUF/resolve/master/MiniCPM5-1B-Q4_K_M.gguf

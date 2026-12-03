@@ -9,7 +9,7 @@ import 'package:loctrans/core/translate_controller.dart';
 import '../support/fakes.dart';
 
 void main() {
-  final source = ModelSource.parse('https://example.com/models/model.gguf');
+  final source = testSpec.source;
 
   late FakeEngine engine;
   late FakeDownloadManager manager;
@@ -18,7 +18,7 @@ void main() {
   setUp(() {
     engine = FakeEngine();
     manager = FakeDownloadManager();
-    model = ModelService(engine: engine, source: source, downloadManager: manager);
+    model = ModelService(engine: engine, spec: testSpec, downloadManager: manager);
   });
 
   /// Downloads the model, as the user would before using either page.
@@ -52,6 +52,7 @@ void main() {
       engine.emit('<think>翻译它</think>');
       await pumpEventQueue();
       engine.emit(' 你好。\n');
+      await pumpEventQueue();
 
       expect(translate.text, contains('你好。'));
       engine.finish();

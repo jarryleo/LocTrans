@@ -3,8 +3,9 @@ import 'dart:ui' show AppExitResponse;
 import 'package:flutter/material.dart';
 
 import 'app_services.dart';
-import 'core/settings_controller.dart';
+import 'core/page_navigation.dart';
 import 'pages/chat_page.dart';
+import 'pages/settings_page.dart';
 import 'pages/translate_page.dart';
 import 'theme.dart';
 
@@ -55,7 +56,10 @@ class _LocTransAppState extends State<LocTransApp> {
   }
 }
 
-/// The two pages behind a navigation bar, or a rail on wide screens.
+/// The pages behind a navigation bar, or a rail on wide screens.
+///
+/// The current page lives in [PageNavigation] so a page can send the user to
+/// another one, such as the model banner pointing at settings.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.services});
 
@@ -69,25 +73,26 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  int _index = 0;
-
-  void _select(int index) => setState(() => _index = index);
-
   @override
   Widget build(BuildContext context) {
+    final pages = widget.services.pages;
+    return ListenableBuilder(
+      listenable: pages,
+      builder: (context, _) => _buildShell(context, pages),
+    );
+  }
+
+  Widget _buildShell(BuildContext context, PageNavigation pages) {
     final wide = MediaQuery.sizeOf(context).width >= HomeShell.railBreakpoint;
     final services = widget.services;
     return Scaffold(
-      appBar: AppBar(
-        title: const _Brand(),
-        actions: [_ThemeMenu(services.settings)],
-      ),
+      appBar: AppBar(title: const _Brand()),
       body: Row(
         children: [
           if (wide) ...[
             NavigationRail(
-              selectedIndex: _index,
-              onDestinationSelected: _select,
+              selectedIndex: pages.page,
+              onDestinationSelected: pages.show,
               labelType: NavigationRailLabelType.all,
               leading: const SizedBox(height: 8),
               destinations: const [
@@ -100,18 +105,24 @@ class _HomeShellState extends State<HomeShell> {
                   selectedIcon: Icon(Icons.chat_bubble_rounded),
                   label: Text('对话'),
                 ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.settings_outlined),
+                  selectedIcon: Icon(Icons.settings_rounded),
+                  label: Text('设置'),
+                ),
               ],
             ),
             const VerticalDivider(),
           ],
-          // Both pages stay alive, so a draft or a conversation survives
+          // Every page stays alive, so a draft or a conversation survives
           // switching between them.
           Expanded(
             child: IndexedStack(
-              index: _index,
+              index: pages.page,
               children: [
-                TranslatePage(key: ValueKey('translate'), services: services),
-                ChatPage(key: ValueKey('chat'), services: services),
+                TranslatePage(key: const ValueKey('translate'), services: services),
+                ChatPage(key: const ValueKey('chat'), services: services),
+                SettingsPage(key: const ValueKey('settings'), services: services),
               ],
             ),
           ),
@@ -120,8 +131,8 @@ class _HomeShellState extends State<HomeShell> {
       bottomNavigationBar: wide
           ? null
           : NavigationBar(
-              selectedIndex: _index,
-              onDestinationSelected: _select,
+              selectedIndex: pages.page,
+              onDestinationSelected: pages.show,
               destinations: const [
                 NavigationDestination(
                   icon: Icon(Icons.translate_rounded),
@@ -131,6 +142,11 @@ class _HomeShellState extends State<HomeShell> {
                   icon: Icon(Icons.chat_bubble_outline_rounded),
                   selectedIcon: Icon(Icons.chat_bubble_rounded),
                   label: '对话',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.settings_outlined),
+                  selectedIcon: Icon(Icons.settings_rounded),
+                  label: '设置',
                 ),
               ],
             ),
@@ -170,51 +186,3 @@ class _Brand extends StatelessWidget {
   }
 }
 
-class _ThemeMenu extends StatelessWidget {
-  const _ThemeMenu(this.settings);
-
-  final SettingsController settings;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return AnimatedBuilder(
-      animation: settings,
-      builder: (context, _) => PopupMenuButton<ThemeMode>(
-        tooltip: '外观',
-        position: PopupMenuPosition.over,
-        onSelected: (mode) => settings.themeMode = mode,
-        itemBuilder: (context) => [
-          _item(context, ThemeMode.system, Icons.brightness_auto_rounded, '跟随系统'),
-          _item(context, ThemeMode.light, Icons.light_mode_rounded, '浅色'),
-          _item(context, ThemeMode.dark, Icons.dark_mode_rounded, '深色'),
-        ],
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Icon(_iconFor(settings.themeMode), color: scheme.onSurfaceVariant),
-        ),
-      ),
-    );
-  }
-
-  PopupMenuItem<ThemeMode> _item(BuildContext context, ThemeMode mode, IconData icon, String label) {
-    final scheme = Theme.of(context).colorScheme;
-    return PopupMenuItem(
-      value: mode,
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: scheme.onSurfaceVariant),
-          const SizedBox(width: 14),
-          Expanded(child: Text(label, style: const TextStyle(fontSize: 15))),
-          if (mode == settings.themeMode) Icon(Icons.check_rounded, size: 20, color: scheme.primary),
-        ],
-      ),
-    );
-  }
-
-  static IconData _iconFor(ThemeMode mode) => switch (mode) {
-    ThemeMode.system => Icons.brightness_auto_rounded,
-    ThemeMode.light => Icons.light_mode_rounded,
-    ThemeMode.dark => Icons.dark_mode_rounded,
-  };
-}
