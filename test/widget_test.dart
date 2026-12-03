@@ -26,6 +26,17 @@ Future<void> finishGeneration(WidgetTester tester) async {
   await settle(tester);
 }
 
+/// Lets the page pick up new text and the reveal show it.
+///
+/// The page rebuilds after the controller's throttle, then the reveal redraws
+/// over the next couple of frames.
+Future<void> reveal(WidgetTester tester) async {
+  await tester.pump(const Duration(milliseconds: 40));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 200));
+  await tester.pump(const Duration(milliseconds: 200));
+}
+
 /// Gives the test window a phone-shaped but tall viewport, so the bottom
 /// navigation bar is used and a settings page fits without scrolling.
 void useTallWindow(WidgetTester tester) {
@@ -116,7 +127,7 @@ void main() {
     expect(onTranslate(find.text('停止')), findsOneWidget);
 
     engine.emit('你好');
-    await tester.pump(const Duration(milliseconds: 60));
+    await reveal(tester);
     expect(onTranslate(find.textContaining('你好')), findsOneWidget);
 
     engine.finish();
@@ -174,7 +185,7 @@ void main() {
     expect(find.text('推荐三本科幻小说'), findsOneWidget);
 
     engine.emit('《三体》');
-    await tester.pump(const Duration(milliseconds: 60));
+    await reveal(tester);
     expect(find.textContaining('《三体》'), findsOneWidget);
 
     engine.finish();

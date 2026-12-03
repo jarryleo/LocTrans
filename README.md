@@ -29,10 +29,10 @@ More builds on the [Releases](https://github.com/jarryleo/LocTrans/releases) pag
 
 ### Features
 
-- **Translate page** — source text on top, streamed translation below; copy, paste, clear, and `Ctrl / Cmd + Enter` to translate.
+- **Translate page** — source text on top, streamed translation below; copy, paste, clear, and `Ctrl / Cmd + Enter` to translate. The translation is revealed character by character as it arrives.
 - **Automatic direction** — with Chinese selected as the target, Chinese input is translated into English; every other selection is honoured as-is.
 - **14 target languages** — Chinese, English, Japanese, Korean, French, German, Spanish, Portuguese, Italian, Russian, Arabic, Thai, Vietnamese, Indonesian.
-- **Chat page** — free-form conversation with the local model, streamed, copyable, with a "New chat" action.
+- **Chat page** — free-form conversation with the local model, streamed smoothly character by character, copyable, with a "New chat" action.
 - **Settings page** — pick and switch between models at any time, download or delete model files, and choose the theme.
 - **Lazy model lifecycle** — nothing is loaded at startup; the first request loads the selected model. Downloads show progress, speed and ETA, are verified against SHA-256, and can be released from memory when idle. Switching models releases the old one first.
 - **Material 3 UI** — light / dark / system theme, bottom navigation on narrow windows, a rail on wide ones.
@@ -121,10 +121,10 @@ On-device inference by [llamadart](https://pub.dev/packages/llamadart) and [llam
 
 ### 功能
 
-- **翻译页**：上方输入原文，下方流式输出译文，支持复制、粘贴、清空，`Ctrl / Cmd + Enter` 直接翻译。
+- **翻译页**：上方输入原文，下方流式输出译文（逐字平滑显示），支持复制、粘贴、清空，`Ctrl / Cmd + Enter` 直接翻译。
 - **自动判断方向**：目标语言选为中文时，输入中文自动翻成英文；其余情况严格按所选目标语言翻译。
 - **14 种目标语言**：中文、英语、日语、韩语、法语、德语、西班牙语、葡萄牙语、意大利语、俄语、阿拉伯语、泰语、越南语、印尼语。
-- **对话页**：和本地模型自由聊天，流式输出、可复制、可随时「新对话」。
+- **对话页**：和本地模型自由聊天，回复逐字平滑输出、可复制、可随时「新对话」。
 - **设置页**：随时选择、切换本地模型，下载或删除模型文件，并设置皮肤（浅色 / 深色 / 跟随系统）。
 - **模型懒加载**：启动时不占内存，第一次翻译或对话才加载所选的模型；下载时显示进度、速度与剩余时间，完成后校验 SHA-256，闲置时可手动「释放内存」；切换模型会先释放旧模型。
 - **Material 3 UI**：浅色 / 深色 / 跟随系统，窄屏底部导航、宽屏侧边导航。

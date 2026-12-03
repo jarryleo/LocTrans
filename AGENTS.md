@@ -69,6 +69,11 @@ default `flutter`/`dart` on the upgraded 3.50.1 install.
   to `ModelCatalog.models` to offer a model; keep id stable (it is persisted), and set
   `sizeBytes`/`sha256` from the host (ModelScope's `repo/files` API reports both; the `resolve`
   address serves the file, the `file/view` page is HTML).
+- **Streamed text is rendered through `widgets/streaming_text.dart`.** It reveals
+  arrivals at a steady pace (about 0.45 s behind) and finishes quickly when
+  `active` clears, rebuilding only the text so the page keeps its own throttle.
+  Pass the full text plus `active`; don't paint raw token chunks straight into a
+  `Text` in a page.
 - **UI strings are hardcoded Chinese literals** inside the widgets/controllers — there is no
   `.arb`/`intl` localization layer. Match the surrounding style when adding text.
 - **Tests use `test/support/fakes.dart`** (`FakeEngine`, `FakeDownloadManager`, `testSpec`) instead

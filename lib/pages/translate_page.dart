@@ -11,6 +11,7 @@ import '../core/translator.dart';
 import '../widgets/language_menu.dart';
 import '../widgets/model_banner.dart';
 import '../widgets/page_frame.dart';
+import '../widgets/streaming_text.dart';
 import '../widgets/thinking_dots.dart';
 
 /// The home page: text in on top, the translation out below.
@@ -380,17 +381,11 @@ class _ResultCardState extends State<_ResultCard> {
       );
     } else if (text.isNotEmpty) {
       body = SelectionArea(
-        child: Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(text: text),
-              if (streaming)
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: Container(width: 2.5, height: 20, margin: const EdgeInsets.only(left: 2), color: scheme.primary),
-                ),
-            ],
-          ),
+        child: StreamingText(
+          text: text,
+          active: streaming,
+          cursorColor: scheme.primary,
+          cursorHeight: 20,
           style: TextStyle(fontSize: 16.5, height: 1.6, color: scheme.onSurface),
         ),
       );

@@ -9,6 +9,7 @@ import '../core/chat_controller.dart';
 import '../core/chat_history.dart';
 import '../widgets/model_banner.dart';
 import '../widgets/page_frame.dart';
+import '../widgets/streaming_text.dart';
 import '../widgets/thinking_dots.dart';
 
 /// The second page: a plain conversation with the model.
@@ -167,6 +168,7 @@ class _ChatPageState extends State<ChatPage> {
         active: active,
         maxWidth: maxWidth * 0.8,
         onCopy: _copy,
+        onGrow: _followBottomIfNeeded,
       ),
     );
   }
@@ -275,6 +277,7 @@ class _MessageBubble extends StatelessWidget {
     required this.active,
     required this.maxWidth,
     required this.onCopy,
+    required this.onGrow,
   });
 
   final ChatMessage message;
@@ -283,6 +286,10 @@ class _MessageBubble extends StatelessWidget {
   final bool active;
   final double maxWidth;
   final ValueChanged<String> onCopy;
+
+  /// Called as the revealed text grows, so the list can keep the newest line
+  /// in view.
+  final VoidCallback onGrow;
 
   @override
   Widget build(BuildContext context) {
@@ -312,17 +319,12 @@ class _MessageBubble extends StatelessWidget {
     if (text.isEmpty && active) {
       content = const ThinkingDots();
     } else {
-      content = Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(text: text),
-            if (active)
-              WidgetSpan(
-                alignment: PlaceholderAlignment.middle,
-                child: Container(width: 2.5, height: 19, margin: const EdgeInsets.only(left: 2), color: scheme.primary),
-              ),
-          ],
-        ),
+      content = StreamingText(
+        text: text,
+        active: active,
+        cursorColor: scheme.primary,
+        cursorHeight: 19,
+        onGrow: onGrow,
         style: TextStyle(
           fontSize: 15.5,
           height: 1.5,
