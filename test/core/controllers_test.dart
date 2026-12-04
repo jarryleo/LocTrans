@@ -79,6 +79,42 @@ void main() {
       await job;
     });
 
+    test('asks for a dictionary entry when the input is one word', () async {
+      await downloaded();
+      final job = translate.translate('Hello', TargetLanguage.chinese);
+      await pumpEventQueue();
+
+      expect(translate.wordEntry, isTrue);
+      expect(engine.request!.first.content, contains('dictionary'));
+      expect(engine.request!.first.content, contains('例：'));
+      // The example turn comes before the user's own word.
+      expect(engine.request!.map((message) => message.role.name), [
+        'system',
+        'user',
+        'assistant',
+        'user',
+      ]);
+      expect(engine.request!.last.content, 'Hello');
+
+      engine.emit('Hello /ˈheləʊ/\n\nint.\n1. 你好\n例：Hello!\n译：你好！');
+      engine.finish();
+      await job;
+
+      expect(translate.text, contains('Hello /ˈheləʊ/'));
+      expect(translate.wordEntry, isTrue);
+    });
+
+    test('translates a sentence with the plain translator prompt', () async {
+      await downloaded();
+      final job = translate.translate('Hello there', TargetLanguage.chinese);
+      await pumpEventQueue();
+
+      expect(translate.wordEntry, isFalse);
+      expect(engine.request!.first.content, contains('Output only the translation'));
+      engine.finish();
+      await job;
+    });
+
     test('marks a translation cut off at the token limit', () async {
       await downloaded();
       final job = translate.translate('Hello', TargetLanguage.chinese);

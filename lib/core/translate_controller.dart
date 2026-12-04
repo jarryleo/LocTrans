@@ -28,6 +28,13 @@ class TranslateController extends ChangeNotifier with ThrottledNotifications {
   /// Where the last translation went, once a direction has been resolved.
   TranslationTarget? target;
 
+  /// Whether the last request was a dictionary entry for a single word.
+  bool _wordEntry = false;
+
+  /// Whether the text on screen is a dictionary entry rather than a plain
+  /// translation, so the page can label and lay it out differently.
+  bool get wordEntry => _wordEntry;
+
   /// Whether a translation is running, including the model load before it.
   bool get isTranslating => _job != null;
 
@@ -57,6 +64,8 @@ class TranslateController extends ChangeNotifier with ThrottledNotifications {
   Future<void> _translate(String source, TargetLanguage selected) async {
     final target = resolveTarget(source, selected);
     this.target = target;
+    // One word gets a dictionary entry; anything longer is translated as text.
+    _wordEntry = looksLikeWord(source);
     _stopRequested = false;
     _translation = '';
     _pending.clear();
@@ -73,8 +82,10 @@ class TranslateController extends ChangeNotifier with ThrottledNotifications {
 
     try {
       final result = await _model.generate(
-        translationMessages(source, target.language),
-        params: translationParams,
+        _wordEntry
+            ? wordEntryMessages(source, target.language)
+            : translationMessages(source, target.language),
+        params: _wordEntry ? wordEntryParams : translationParams,
         onDelta: (delta) {
           _pending.write(delta);
           notifyThrottled();

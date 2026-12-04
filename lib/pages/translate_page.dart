@@ -8,6 +8,7 @@ import '../core/model_service.dart';
 import '../core/settings_controller.dart';
 import '../core/translate_controller.dart';
 import '../core/translator.dart';
+import '../widgets/dictionary_text.dart';
 import '../widgets/language_menu.dart';
 import '../widgets/model_banner.dart';
 import '../widgets/page_frame.dart';
@@ -77,6 +78,7 @@ class _TranslatePageState extends State<TranslatePage> {
     final translate = services.translate;
     final source = _input.text;
     final hasText = source.trim().isNotEmpty;
+    final word = looksLikeWord(source);
 
     // While translating, show the direction the request resolved. Otherwise
     // preview the direction the current text would take.
@@ -101,6 +103,7 @@ class _TranslatePageState extends State<TranslatePage> {
           settings: services.settings,
           target: target,
           hasText: hasText,
+          word: word,
           onTranslate: _translate,
         ),
         const SizedBox(height: 8),
@@ -207,6 +210,7 @@ class _Controls extends StatelessWidget {
     required this.settings,
     required this.target,
     required this.hasText,
+    required this.word,
     required this.onTranslate,
   });
 
@@ -215,6 +219,9 @@ class _Controls extends StatelessWidget {
   final SettingsController settings;
   final TranslationTarget target;
   final bool hasText;
+
+  /// Whether the input reads as one word, so a dictionary entry is on offer.
+  final bool word;
   final VoidCallback onTranslate;
 
   /// Height of the controls band. The language menu and button sit centred
@@ -315,7 +322,12 @@ class _Controls extends StatelessWidget {
     if (translate.isTranslating && model.phase == ModelPhase.loading) {
       return '首次使用需要把模型加载到内存，请稍候…';
     }
-    if (target.autoSwitched) return '检测到中文，将翻译成英语';
+    if (target.autoSwitched) {
+      return word && hasText ? '检测到中文，将翻译成英语，并按词典给出释义' : '检测到中文，将翻译成英语';
+    }
+    if (!translate.isTranslating && hasText && word) {
+      return '识别为单个词，将按词典给出读音、词性与双语例句';
+    }
     if (!translate.isTranslating && model.isGenerating) return '对话页正在生成回复，请稍候';
     if (!translate.isTranslating && model.phase == ModelPhase.available && hasText) {
       return '首次翻译需要先加载模型，会多等一会儿';
@@ -380,14 +392,19 @@ class _ResultCardState extends State<_ResultCard> {
         ],
       );
     } else if (text.isNotEmpty) {
+      // A finished dictionary entry is laid out as one; a reply that does not
+      // read as an entry falls back to the text as written.
+      final entry = !streaming && translate.wordEntry ? parseDictionaryEntry(text) : null;
       body = SelectionArea(
-        child: StreamingText(
-          text: text,
-          active: streaming,
-          cursorColor: scheme.primary,
-          cursorHeight: 20,
-          style: TextStyle(fontSize: 16.5, height: 1.6, color: scheme.onSurface),
-        ),
+        child: entry != null
+            ? DictionaryText(entry: entry)
+            : StreamingText(
+                text: text,
+                active: streaming,
+                cursorColor: scheme.primary,
+                cursorHeight: 20,
+                style: TextStyle(fontSize: 16.5, height: 1.6, color: scheme.onSurface),
+              ),
       );
     } else if (translate.isTranslating) {
       body = Center(
@@ -424,9 +441,13 @@ class _ResultCardState extends State<_ResultCard> {
           children: [
             Row(
               children: [
-                Icon(Icons.article_outlined, size: 16, color: scheme.primary),
+                Icon(
+                  translate.wordEntry ? Icons.menu_book_outlined : Icons.article_outlined,
+                  size: 16,
+                  color: scheme.primary,
+                ),
                 const SizedBox(width: 8),
-                Text('译文', style: label),
+                Text(translate.wordEntry ? '释义' : '译文', style: label),
                 const Spacer(),
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 180),
