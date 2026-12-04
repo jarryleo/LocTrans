@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:llamadart/llamadart.dart';
+import 'package:loctrans/core/load_mode.dart';
 import 'package:loctrans/core/model_service.dart';
 import 'package:loctrans/core/model_spec.dart';
 
@@ -209,6 +210,95 @@ void main() {
       expect(defaultModelParams.gpuMemoryFit, isNotNull);
     });
 
+    test('a GPU plan asks for the card and fits its memory', () async {
+      await downloaded();
+      await service.setLoadMode(LoadMode.gpu);
+      expect(await service.ensureLoaded(), isTrue);
+
+      final params = engine.loadedParams!;
+      expect(params.device, ComputeDevice.gpu);
+      expect(params.gpuLayers, ModelParams.maxGpuLayers);
+      expect(params.gpuMemoryFit, isNotNull);
+      expect(service.usesCpuFallback, isFalse);
+    });
+
+    test('a CPU plan keeps every layer on the processor', () async {
+      await downloaded();
+      await service.setLoadMode(LoadMode.cpu);
+      expect(await service.ensureLoaded(), isTrue);
+
+      final params = engine.loadedParams!;
+      expect(params.device, ComputeDevice.cpu);
+      expect(params.gpuLayers, 0);
+      expect(params.gpuMemoryFit, isNull);
+      expect(service.usesCpuFallback, isFalse);
+    });
+
+    test('switching the plan releases the loaded model', () async {
+      await ready();
+      await service.setLoadMode(LoadMode.cpu);
+      expect(service.phase, ModelPhase.available);
+      expect(engine.ready, isFalse);
+
+      expect(await service.ensureLoaded(), isTrue);
+      expect(engine.loads, 2);
+      expect(engine.loadedParams!.device, ComputeDevice.cpu);
+    });
+
+    test('a GPU plan falls back to the CPU when the card fails', () async {
+      await downloaded();
+      engine.gpuLoadError = LlamaModelException(
+        'ggml_vulkan: Device memory allocation of size 536870912 failed.',
+      );
+      await service.setLoadMode(LoadMode.gpu);
+
+      expect(await service.ensureLoaded(), isTrue);
+      expect(service.usesCpuFallback, isTrue);
+      expect(engine.loadedParams!.device, ComputeDevice.cpu);
+
+      // An explicit GPU choice is not remembered as CPU-only, so a reload
+      // asks the card again.
+      await service.unload();
+      expect(await service.ensureLoaded(), isTrue);
+      expect(engine.loads, 4);
+    });
+
+    test('a GPU the platform refuses also falls back to the CPU', () async {
+      await downloaded();
+      engine.gpuLoadError = LlamaUnsupportedException(
+        'ComputeDevice.gpu is not available for llama.cpp on an iOS simulator.',
+      );
+      await service.setLoadMode(LoadMode.gpu);
+
+      expect(await service.ensureLoaded(), isTrue);
+      expect(service.usesCpuFallback, isTrue);
+      expect(engine.loadedParams!.device, ComputeDevice.cpu);
+    });
+
+    test('probes the card the settings page shows', () async {
+      await downloaded();
+      engine.gpuSupported = true;
+      engine.gpuDevices = const [
+        GpuDeviceInfo(
+          backend: GpuBackend.vulkan,
+          mainGpu: 0,
+          name: 'Vulkan0',
+          description: 'Test GPU',
+          deviceId: '',
+          type: GpuDeviceType.discreteGpu,
+          memoryFreeBytes: 5 * 1024 * 1024 * 1024,
+          memoryTotalBytes: 6 * 1024 * 1024 * 1024,
+        ),
+      ];
+
+      final report = await service.probeDevice();
+      expect(service.deviceReport, same(report));
+      expect(report.primaryGpu!.description, 'Test GPU');
+      expect(report.recommendationFor(modelBytes: testSpec.sizeBytes).mode, LoadMode.gpu);
+      // A second visit reuses the cached report.
+      expect(await service.probeDevice(), same(report));
+    });
+
     test('a load that cannot be retried says so', () async {
       await service.init();
       await service.retry();
@@ -353,6 +443,29 @@ void main() {
 
       expect(await service.ensureLoaded(), isTrue);
       expect(engine.loads, 2);
+    });
+
+    test('the browser honors a CPU-only plan', () async {
+      service = createService(withStore: false);
+      await service.setLoadMode(LoadMode.cpu);
+      await service.init();
+      await service.download();
+
+      expect(engine.loadedParams!.device, ComputeDevice.cpu);
+      expect(engine.loadedParams!.gpuLayers, 0);
+      expect(service.usesCpuFallback, isFalse);
+    });
+
+    test('the browser falls back to the CPU without WebGPU', () async {
+      service = createService(withStore: false);
+      await service.init();
+      engine.gpuLoadError = LlamaUnsupportedException('WebGPU is not available in this browser.');
+      await service.setLoadMode(LoadMode.gpu);
+      await service.download();
+
+      expect(service.phase, ModelPhase.ready);
+      expect(engine.loadedParams!.device, ComputeDevice.cpu);
+      expect(service.usesCpuFallback, isTrue);
     });
   });
 

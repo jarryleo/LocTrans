@@ -108,6 +108,89 @@ class AppLocalizationsAr extends AppLocalizations {
   String get languageSystemSubtitle => 'اتّباع اللغة المضبوطة على هذا الجهاز';
 
   @override
+  String get settingsLoadMode => 'تحميل النموذج';
+
+  @override
+  String get settingsLoadModeSubtitle =>
+      'أين يعمل النموذج في الذاكرة. يُطبَّق التغيير عند التحميل التالي.';
+
+  @override
+  String get loadModeAuto => 'تلقائي (موصى به)';
+
+  @override
+  String get loadModeAutoSubtitle =>
+      'يضع على بطاقة الرسوميات أكبر عدد من الطبقات يتّسع له الذاكرة الحرة ويُبقي الباقي على المعالج.';
+
+  @override
+  String get loadModeGpu => 'تسريع GPU';
+
+  @override
+  String get loadModeGpuSubtitle =>
+      'يفضّل بطاقة الرسوميات: يضع عليها أكبر عدد من الطبقات يتّسع له الذاكرة الحرة، وينتقل إلى المعالج إذا لم تتّسع لأي طبقة.';
+
+  @override
+  String get loadModeCpu => 'المعالج فقط';
+
+  @override
+  String get loadModeCpuSubtitle =>
+      'يشغّل كل الطبقات على المعالج. الأبطأ، لكنه يعمل على أي جهاز.';
+
+  @override
+  String get loadDeviceChecking => 'جارٍ فحص عتاد هذا الجهاز…';
+
+  @override
+  String get loadDeviceNone => 'لم يُعثر على تسريع رسومي قابل للاستخدام.';
+
+  @override
+  String loadDeviceGpu(String name, String free, String total) {
+    return '$name · $free حرة من $total';
+  }
+
+  @override
+  String get loadDeviceGpuGeneric => 'تسريع الرسوميات متاح على هذا الجهاز.';
+
+  @override
+  String loadAdviceTitle(String mode) {
+    return 'الموصى به: $mode';
+  }
+
+  @override
+  String get loadAdviceNoGpu =>
+      'لا يعمل النموذج هنا بشكل موثوق إلا على المعالج.';
+
+  @override
+  String get loadAdviceGpuFits =>
+      'الذاكرة الحرة لبطاقة الرسوميات تتّسع للنموذج كاملًا، لذا تسريع GPU هو الأسرع.';
+
+  @override
+  String get loadAdvicePartialFit =>
+      'بطاقة الرسوميات أصغر من أن تحمل النموذج كاملًا، لذا يضع الوضع التلقائي عليها الطبقات التي تتّسع.';
+
+  @override
+  String get loadAdviceSharedMemory =>
+      'يتشارك المعالج وبطاقة الرسوميات الذاكرة هنا، لذا لا يستهلك تسريع GPU ذاكرة إضافية.';
+
+  @override
+  String get loadAdviceGpuWeb =>
+      'يدعم هذا المتصفح WebGPU، فيمكن تشغيل النموذج على بطاقة الرسوميات.';
+
+  @override
+  String get loadAdviceUnknownGpu =>
+      'لم تُبلّغ بطاقة الرسوميات عن ذاكرتها؛ سيُكيّف الوضع التلقائي التحميل عند التشغيل.';
+
+  @override
+  String get actionUseRecommended => 'استخدام هذا';
+
+  @override
+  String get switchLoadModeBusy => 'جارٍ إنشاء رد. أعد المحاولة بعد انتهائه.';
+
+  @override
+  String get stateReadyGpu => 'تم التحميل في الذاكرة · تسريع GPU';
+
+  @override
+  String get stateReadyCpuOnly => 'تم التحميل في الذاكرة · المعالج فقط';
+
+  @override
   String get settingsModels => 'النماذج المحلية';
 
   @override

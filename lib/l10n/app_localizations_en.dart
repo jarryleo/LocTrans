@@ -108,6 +108,92 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageSystemSubtitle => 'Follow the language set on this device';
 
   @override
+  String get settingsLoadMode => 'Model loading';
+
+  @override
+  String get settingsLoadModeSubtitle =>
+      'Where the model runs in memory. A change applies the next time the model loads.';
+
+  @override
+  String get loadModeAuto => 'Automatic (recommended)';
+
+  @override
+  String get loadModeAutoSubtitle =>
+      'Puts as many layers on the graphics card as its free memory holds, and keeps the rest on the CPU.';
+
+  @override
+  String get loadModeGpu => 'GPU acceleration';
+
+  @override
+  String get loadModeGpuSubtitle =>
+      'Prefers the graphics card: fits as many layers on it as its free memory holds, and falls back to the CPU when none fit.';
+
+  @override
+  String get loadModeCpu => 'CPU only';
+
+  @override
+  String get loadModeCpuSubtitle =>
+      'Runs every layer on the processor. The slowest option, but it works on any device.';
+
+  @override
+  String get loadDeviceChecking => 'Checking this device\'s hardware…';
+
+  @override
+  String get loadDeviceNone =>
+      'No usable graphics acceleration found on this device.';
+
+  @override
+  String loadDeviceGpu(String name, String free, String total) {
+    return '$name · $free free of $total';
+  }
+
+  @override
+  String get loadDeviceGpuGeneric =>
+      'Graphics acceleration is available on this device.';
+
+  @override
+  String loadAdviceTitle(String mode) {
+    return 'Recommended: $mode';
+  }
+
+  @override
+  String get loadAdviceNoGpu =>
+      'The model can only run reliably on the CPU here.';
+
+  @override
+  String get loadAdviceGpuFits =>
+      'The card\'s free memory holds the whole model, so GPU acceleration is the fastest.';
+
+  @override
+  String get loadAdvicePartialFit =>
+      'The card is too small for the whole model, so the automatic plan keeps on it the layers that fit.';
+
+  @override
+  String get loadAdviceSharedMemory =>
+      'The processor and graphics share memory here, so running on the card costs no extra memory.';
+
+  @override
+  String get loadAdviceGpuWeb =>
+      'This browser offers WebGPU, so the model can run on the graphics card.';
+
+  @override
+  String get loadAdviceUnknownGpu =>
+      'The card did not report its memory; the automatic plan fits the load when it loads.';
+
+  @override
+  String get actionUseRecommended => 'Use this';
+
+  @override
+  String get switchLoadModeBusy =>
+      'A reply is being generated. Try again when it finishes.';
+
+  @override
+  String get stateReadyGpu => 'Loaded into memory · GPU acceleration';
+
+  @override
+  String get stateReadyCpuOnly => 'Loaded into memory · CPU only';
+
+  @override
   String get settingsModels => 'Local models';
 
   @override

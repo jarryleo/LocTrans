@@ -105,6 +105,86 @@ class AppLocalizationsKo extends AppLocalizations {
   String get languageSystemSubtitle => '이 기기의 언어 설정을 따릅니다';
 
   @override
+  String get settingsLoadMode => '모델 로딩';
+
+  @override
+  String get settingsLoadModeSubtitle =>
+      '모델을 어떤 하드웨어에서 실행할지 선택합니다. 다음 로딩부터 적용됩니다.';
+
+  @override
+  String get loadModeAuto => '자동 (권장)';
+
+  @override
+  String get loadModeAutoSubtitle =>
+      '여유 그래픽 메모리에 들어가는 만큼 레이어를 GPU에 올리고 나머지는 CPU에 남깁니다.';
+
+  @override
+  String get loadModeGpu => 'GPU 가속';
+
+  @override
+  String get loadModeGpuSubtitle =>
+      'GPU를 우선해 여유 메모리에 들어가는 만큼 레이어를 올리고, 한 레이어도 들어가지 않으면 CPU로 전환합니다.';
+
+  @override
+  String get loadModeCpu => 'CPU만 사용';
+
+  @override
+  String get loadModeCpuSubtitle =>
+      '모든 레이어를 CPU에서 실행합니다. 가장 느리지만 어느 기기에서나 동작합니다.';
+
+  @override
+  String get loadDeviceChecking => '이 기기의 하드웨어를 확인하는 중…';
+
+  @override
+  String get loadDeviceNone => '사용할 수 있는 GPU 가속을 찾지 못했습니다.';
+
+  @override
+  String loadDeviceGpu(String name, String free, String total) {
+    return '$name · 여유 $free / 전체 $total';
+  }
+
+  @override
+  String get loadDeviceGpuGeneric => '이 기기에서 GPU 가속을 사용할 수 있습니다.';
+
+  @override
+  String loadAdviceTitle(String mode) {
+    return '권장: $mode';
+  }
+
+  @override
+  String get loadAdviceNoGpu => '이 환경에서는 CPU에서만 안정적으로 동작합니다.';
+
+  @override
+  String get loadAdviceGpuFits => 'GPU 여유 메모리에 모델 전체가 들어가므로 GPU 가속이 가장 빠릅니다.';
+
+  @override
+  String get loadAdvicePartialFit =>
+      'GPU 메모리가 모델 전체를 담지 못합니다. 자동 모드가 들어가는 레이어만 GPU에 올립니다.';
+
+  @override
+  String get loadAdviceSharedMemory =>
+      '이 기기는 CPU와 GPU가 메모리를 공유하므로 GPU로 넘겨도 추가 메모리를 쓰지 않습니다.';
+
+  @override
+  String get loadAdviceGpuWeb => '이 브라우저는 WebGPU를 지원해 모델을 GPU에서 실행할 수 있습니다.';
+
+  @override
+  String get loadAdviceUnknownGpu =>
+      'GPU가 메모리 크기를 알리지 않았습니다. 자동 모드가 로딩할 때 맞춥니다.';
+
+  @override
+  String get actionUseRecommended => '이 설정 사용';
+
+  @override
+  String get switchLoadModeBusy => '응답을 생성하는 중입니다. 끝난 뒤에 다시 시도하세요.';
+
+  @override
+  String get stateReadyGpu => '메모리에 로드됨 · GPU 가속';
+
+  @override
+  String get stateReadyCpuOnly => '메모리에 로드됨 · CPU만 사용';
+
+  @override
   String get settingsModels => '로컬 모델';
 
   @override

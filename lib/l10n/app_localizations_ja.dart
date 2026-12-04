@@ -105,6 +105,84 @@ class AppLocalizationsJa extends AppLocalizations {
   String get languageSystemSubtitle => 'この端末の言語設定に合わせます';
 
   @override
+  String get settingsLoadMode => 'モデルの読み込み';
+
+  @override
+  String get settingsLoadModeSubtitle =>
+      'モデルをどのハードウェアで動かすかを選びます。次回の読み込み時に反映されます。';
+
+  @override
+  String get loadModeAuto => '自動（推奨）';
+
+  @override
+  String get loadModeAutoSubtitle =>
+      '空きビデオメモリに収まる範囲でできるだけ多くの層を GPU に置き、残りは CPU に残します。';
+
+  @override
+  String get loadModeGpu => 'GPU アクセラレーション';
+
+  @override
+  String get loadModeGpuSubtitle =>
+      'GPU を優先し、空きメモリに収まるだけの層を置きます。1 層も収まらないときは CPU に切り替えます。';
+
+  @override
+  String get loadModeCpu => 'CPU のみ';
+
+  @override
+  String get loadModeCpuSubtitle => 'すべての層を CPU で実行します。最も遅い選択肢ですが、どの環境でも動きます。';
+
+  @override
+  String get loadDeviceChecking => 'この端末のハードウェアを確認しています…';
+
+  @override
+  String get loadDeviceNone => '利用できる GPU アクセラレーションが見つかりません。';
+
+  @override
+  String loadDeviceGpu(String name, String free, String total) {
+    return '$name · 空き $free / 全体 $total';
+  }
+
+  @override
+  String get loadDeviceGpuGeneric => 'この端末では GPU アクセラレーションを利用できます。';
+
+  @override
+  String loadAdviceTitle(String mode) {
+    return '推奨：$mode';
+  }
+
+  @override
+  String get loadAdviceNoGpu => 'この環境では CPU でのみ安定して動作します。';
+
+  @override
+  String get loadAdviceGpuFits => 'GPU の空きメモリにモデル全体が収まるため、GPU アクセラレーションが最速です。';
+
+  @override
+  String get loadAdvicePartialFit =>
+      'GPU のメモリがモデル全体には足りません。自動モードでは収まる分の層を GPU に置きます。';
+
+  @override
+  String get loadAdviceSharedMemory =>
+      'この端末は CPU と GPU でメモリを共有するため、GPU に任せても余分なメモリを使いません。';
+
+  @override
+  String get loadAdviceGpuWeb => 'このブラウザは WebGPU に対応しており、モデルを GPU で実行できます。';
+
+  @override
+  String get loadAdviceUnknownGpu => 'GPU がメモリ量を報告しませんでした。自動モードが読み込み時に合わせます。';
+
+  @override
+  String get actionUseRecommended => 'この設定を使う';
+
+  @override
+  String get switchLoadModeBusy => '応答を生成中です。完了してから切り替えてください。';
+
+  @override
+  String get stateReadyGpu => 'メモリに読み込み済み · GPU アクセラレーション';
+
+  @override
+  String get stateReadyCpuOnly => 'メモリに読み込み済み · CPU のみ';
+
+  @override
   String get settingsModels => 'ローカルモデル';
 
   @override

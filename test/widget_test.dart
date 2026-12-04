@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:loctrans/app.dart';
 import 'package:loctrans/app_services.dart';
 import 'package:loctrans/core/app_language.dart';
+import 'package:loctrans/core/load_mode.dart';
 import 'package:loctrans/core/model_service.dart';
 import 'package:loctrans/core/model_spec.dart';
 import 'package:loctrans/core/page_navigation.dart';
@@ -62,8 +63,7 @@ Finder onTranslate(Finder finder) =>
 Finder onSettings(Finder finder) =>
     find.descendant(of: find.byType(SettingsPage), matching: finder);
 
-Finder onChat(Finder finder) =>
-    find.descendant(of: find.byType(ChatPage), matching: finder);
+Finder onChat(Finder finder) => find.descendant(of: find.byType(ChatPage), matching: finder);
 
 /// The settings card of the model named [name], which holds its own buttons.
 Finder modelCard(String name) =>
@@ -78,10 +78,8 @@ Future<void> tapInSettings(WidgetTester tester, Finder finder) async {
 }
 
 /// Finds the translate button by its label, wherever the page lays it out.
-Finder translateButton() => find.ancestor(
-  of: onTranslate(find.text('翻译')),
-  matching: find.bySubtype<FilledButton>(),
-);
+Finder translateButton() =>
+    find.ancestor(of: onTranslate(find.text('翻译')), matching: find.bySubtype<FilledButton>());
 
 void main() {
   final spec = ModelCatalog.qwen3_5_0_8b;
@@ -273,6 +271,26 @@ void main() {
     expect(services.settings.themeMode, ThemeMode.dark);
   });
 
+  testWidgets('switches the model loading plan from settings and remembers it', (tester) async {
+    useTallWindow(tester);
+    await startApp(tester);
+
+    await tester.tap(navDestination('设置'));
+    await settle(tester);
+    expect(onSettings(find.text('模型加载')), findsOneWidget);
+    expect(onSettings(find.text('自动（推荐）')), findsOneWidget);
+    // The probe found no card, so it recommends the CPU and says why.
+    expect(onSettings(find.text('未检测到可用的显卡加速。')), findsOneWidget);
+    expect(onSettings(find.text('建议：仅 CPU')), findsOneWidget);
+
+    await tapInSettings(tester, onSettings(find.text('仅 CPU')));
+    await settle(tester);
+
+    expect(services.settings.loadMode, LoadMode.cpu);
+    expect(services.model.loadMode, LoadMode.cpu);
+    expect((await SharedPreferences.getInstance()).getString('loadMode'), 'cpu');
+  });
+
   testWidgets('switches the interface language from settings and remembers it', (tester) async {
     useTallWindow(tester);
     await startApp(tester);
@@ -328,4 +346,3 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
   });
 }
-

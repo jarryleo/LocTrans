@@ -69,6 +69,24 @@ default `flutter`/`dart` on the upgraded 3.50.1 install.
   (`SettingsController.modelId`) and calls `ModelService.selectModel()`. That method cancels a
   running download, releases the loaded model, then probes the new file. It refuses while a
   reply is generating, so the engine never changes under a generation.
+- **The user picks where the model runs, and a load never moves devices by itself.**
+  `LoadMode` (`auto` / `gpu` / `cpu`, persisted as `loadMode` in `core/load_mode.dart`) maps onto
+  `ModelParams` in `ModelService._paramsForMode`: `auto` keeps `defaultModelParams` (fit to the
+  free VRAM), `gpu` demands `ComputeDevice.gpu` with the same fit (the web runtime rejects the
+  fit, so it is cleared there), and `cpu` sets `device: cpu, gpuLayers: 0` and clears the fit.
+  `AppServices.selectLoadMode()` persists the choice and calls `ModelService.setLoadMode()`,
+  which releases a loaded model so the next request loads under the new plan and leaves a
+  streaming reply's model alone. The remembered CPU-only set is consulted only under `auto`,
+  and a GPU attempt that fails on device memory, or on a runtime that cannot provide the GPU
+  at all, is retried on the CPU and flagged through `usesCpuFallback` — never surface the raw
+  GPU error while the CPU can still run the model.
+- **Settings recommends a plan from `DeviceReport`.** `ModelService.probeDevice()` runs when
+  settings opens and is cached for the session; it asks the engine `isGpuSupported`,
+  `getVramInfo` and `listGpuDevices(probeBackends: …)`. `DeviceReport.recommendationFor(modelBytes:)`
+  picks `gpu` when the card's free memory covers the model plus the 1 GiB fit margin, `auto`
+  when it does not or the card is unknown/macOS, `cpu` with no GPU, and `gpu` on Android/iOS
+  where CPU and GPU share memory. The card lists the detected device, the reason and a
+  "use this" button. Every string lives in the ARBs, so a new load mode needs them too.
 - **`llamadart` builds only the `llama_cpp` runtime** — the `hooks.user_defines` block in
   `pubspec.yaml` excludes the LiteRT-LM runtime. Keep it that way unless you add a non-GGUF model.
 - **Web has no model file** — on `kIsWeb`, `ModelService` is built without a
@@ -130,7 +148,8 @@ default `flutter`/`dart` on the upgraded 3.50.1 install.
   no error/warning should remain after edits.
 - `flutter test` passes. Keep it green: the suite covers the settings download flow, model
   switching, the theme switch, the interface language switch (`test/core/app_language_test.dart`),
-  a layout pass over every supported language, the model catalogue's completeness
+  a layout pass over every supported language, the load-mode plan, the hardware recommendation
+  (`test/core/load_mode_test.dart`), the model catalogue's completeness
   (`test/core/model_spec_test.dart`), the chat composer's text alignment and the dictionary entry's
   prompt and parser (`test/widgets/dictionary_text_test.dart`). Widget tests pin
   `appLanguage: 'zh'` in `SharedPreferences` because the test binding's device language is English.

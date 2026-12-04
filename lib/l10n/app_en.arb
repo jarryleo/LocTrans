@@ -35,6 +35,42 @@
   "settingsLanguageSubtitle": "Interface language. Changes apply immediately.",
   "languageSystem": "System language",
   "languageSystemSubtitle": "Follow the language set on this device",
+
+  "settingsLoadMode": "Model loading",
+  "settingsLoadModeSubtitle": "Where the model runs in memory. A change applies the next time the model loads.",
+  "loadModeAuto": "Automatic (recommended)",
+  "loadModeAutoSubtitle": "Puts as many layers on the graphics card as its free memory holds, and keeps the rest on the CPU.",
+  "loadModeGpu": "GPU acceleration",
+  "loadModeGpuSubtitle": "Prefers the graphics card: fits as many layers on it as its free memory holds, and falls back to the CPU when none fit.",
+  "loadModeCpu": "CPU only",
+  "loadModeCpuSubtitle": "Runs every layer on the processor. The slowest option, but it works on any device.",
+  "loadDeviceChecking": "Checking this device's hardware…",
+  "loadDeviceNone": "No usable graphics acceleration found on this device.",
+  "loadDeviceGpu": "{name} · {free} free of {total}",
+  "@loadDeviceGpu": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "free": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "loadDeviceGpuGeneric": "Graphics acceleration is available on this device.",
+  "loadAdviceTitle": "Recommended: {mode}",
+  "@loadAdviceTitle": {
+    "placeholders": {
+      "mode": { "type": "String" }
+    }
+  },
+  "loadAdviceNoGpu": "The model can only run reliably on the CPU here.",
+  "loadAdviceGpuFits": "The card's free memory holds the whole model, so GPU acceleration is the fastest.",
+  "loadAdvicePartialFit": "The card is too small for the whole model, so the automatic plan keeps on it the layers that fit.",
+  "loadAdviceSharedMemory": "The processor and graphics share memory here, so running on the card costs no extra memory.",
+  "loadAdviceGpuWeb": "This browser offers WebGPU, so the model can run on the graphics card.",
+  "loadAdviceUnknownGpu": "The card did not report its memory; the automatic plan fits the load when it loads.",
+  "actionUseRecommended": "Use this",
+  "switchLoadModeBusy": "A reply is being generated. Try again when it finishes.",
+  "stateReadyGpu": "Loaded into memory · GPU acceleration",
+  "stateReadyCpuOnly": "Loaded into memory · CPU only",
   "settingsModels": "Local models",
   "settingsNoModels": "No model downloaded yet. Pick one and download it.",
   "settingsModelsInstalled": "Models on disk: {count} · {size}",

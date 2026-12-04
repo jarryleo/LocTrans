@@ -109,6 +109,92 @@ class AppLocalizationsFr extends AppLocalizations {
       'Suivre la langue définie sur cet appareil';
 
   @override
+  String get settingsLoadMode => 'Chargement du modèle';
+
+  @override
+  String get settingsLoadModeSubtitle =>
+      'Où le modèle s\'exécute en mémoire. Le changement s\'applique au prochain chargement.';
+
+  @override
+  String get loadModeAuto => 'Automatique (recommandé)';
+
+  @override
+  String get loadModeAutoSubtitle =>
+      'Place sur la carte graphique autant de couches que sa mémoire libre le permet, le reste reste sur le CPU.';
+
+  @override
+  String get loadModeGpu => 'Accélération GPU';
+
+  @override
+  String get loadModeGpuSubtitle =>
+      'Privilégie la carte graphique : y place autant de couches que possible et bascule sur le CPU si aucune ne tient.';
+
+  @override
+  String get loadModeCpu => 'CPU uniquement';
+
+  @override
+  String get loadModeCpuSubtitle =>
+      'Exécute toutes les couches sur le processeur. L\'option la plus lente, mais elle fonctionne partout.';
+
+  @override
+  String get loadDeviceChecking => 'Vérification du matériel de cet appareil…';
+
+  @override
+  String get loadDeviceNone =>
+      'Aucune accélération graphique utilisable détectée.';
+
+  @override
+  String loadDeviceGpu(String name, String free, String total) {
+    return '$name · $free libres sur $total';
+  }
+
+  @override
+  String get loadDeviceGpuGeneric =>
+      'L\'accélération graphique est disponible sur cet appareil.';
+
+  @override
+  String loadAdviceTitle(String mode) {
+    return 'Recommandé : $mode';
+  }
+
+  @override
+  String get loadAdviceNoGpu =>
+      'Le modèle ne peut fonctionner de façon fiable que sur le CPU ici.';
+
+  @override
+  String get loadAdviceGpuFits =>
+      'La mémoire libre de la carte graphique contient tout le modèle, l\'accélération GPU est donc la plus rapide.';
+
+  @override
+  String get loadAdvicePartialFit =>
+      'La carte graphique est trop petite pour tout le modèle ; le mode automatique y garde les couches qui tiennent.';
+
+  @override
+  String get loadAdviceSharedMemory =>
+      'Le processeur et la carte graphique partagent la mémoire ici, l\'accélération GPU ne coûte donc pas de mémoire en plus.';
+
+  @override
+  String get loadAdviceGpuWeb =>
+      'Ce navigateur propose WebGPU, le modèle peut tourner sur la carte graphique.';
+
+  @override
+  String get loadAdviceUnknownGpu =>
+      'La carte graphique n\'a pas indiqué sa mémoire ; le mode automatique s\'adapte au chargement.';
+
+  @override
+  String get actionUseRecommended => 'Utiliser celle-ci';
+
+  @override
+  String get switchLoadModeBusy =>
+      'Une réponse est en cours de génération. Réessayez à la fin.';
+
+  @override
+  String get stateReadyGpu => 'Chargé en mémoire · accélération GPU';
+
+  @override
+  String get stateReadyCpuOnly => 'Chargé en mémoire · CPU uniquement';
+
+  @override
   String get settingsModels => 'Modèles locaux';
 
   @override

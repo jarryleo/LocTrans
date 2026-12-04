@@ -307,6 +307,144 @@ abstract class AppLocalizations {
   /// **'Follow the language set on this device'**
   String get languageSystemSubtitle;
 
+  /// No description provided for @settingsLoadMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Model loading'**
+  String get settingsLoadMode;
+
+  /// No description provided for @settingsLoadModeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the model runs in memory. A change applies the next time the model loads.'**
+  String get settingsLoadModeSubtitle;
+
+  /// No description provided for @loadModeAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic (recommended)'**
+  String get loadModeAuto;
+
+  /// No description provided for @loadModeAutoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Puts as many layers on the graphics card as its free memory holds, and keeps the rest on the CPU.'**
+  String get loadModeAutoSubtitle;
+
+  /// No description provided for @loadModeGpu.
+  ///
+  /// In en, this message translates to:
+  /// **'GPU acceleration'**
+  String get loadModeGpu;
+
+  /// No description provided for @loadModeGpuSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefers the graphics card: fits as many layers on it as its free memory holds, and falls back to the CPU when none fit.'**
+  String get loadModeGpuSubtitle;
+
+  /// No description provided for @loadModeCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'CPU only'**
+  String get loadModeCpu;
+
+  /// No description provided for @loadModeCpuSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs every layer on the processor. The slowest option, but it works on any device.'**
+  String get loadModeCpuSubtitle;
+
+  /// No description provided for @loadDeviceChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking this device\'s hardware…'**
+  String get loadDeviceChecking;
+
+  /// No description provided for @loadDeviceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No usable graphics acceleration found on this device.'**
+  String get loadDeviceNone;
+
+  /// No description provided for @loadDeviceGpu.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {free} free of {total}'**
+  String loadDeviceGpu(String name, String free, String total);
+
+  /// No description provided for @loadDeviceGpuGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphics acceleration is available on this device.'**
+  String get loadDeviceGpuGeneric;
+
+  /// No description provided for @loadAdviceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended: {mode}'**
+  String loadAdviceTitle(String mode);
+
+  /// No description provided for @loadAdviceNoGpu.
+  ///
+  /// In en, this message translates to:
+  /// **'The model can only run reliably on the CPU here.'**
+  String get loadAdviceNoGpu;
+
+  /// No description provided for @loadAdviceGpuFits.
+  ///
+  /// In en, this message translates to:
+  /// **'The card\'s free memory holds the whole model, so GPU acceleration is the fastest.'**
+  String get loadAdviceGpuFits;
+
+  /// No description provided for @loadAdvicePartialFit.
+  ///
+  /// In en, this message translates to:
+  /// **'The card is too small for the whole model, so the automatic plan keeps on it the layers that fit.'**
+  String get loadAdvicePartialFit;
+
+  /// No description provided for @loadAdviceSharedMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'The processor and graphics share memory here, so running on the card costs no extra memory.'**
+  String get loadAdviceSharedMemory;
+
+  /// No description provided for @loadAdviceGpuWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'This browser offers WebGPU, so the model can run on the graphics card.'**
+  String get loadAdviceGpuWeb;
+
+  /// No description provided for @loadAdviceUnknownGpu.
+  ///
+  /// In en, this message translates to:
+  /// **'The card did not report its memory; the automatic plan fits the load when it loads.'**
+  String get loadAdviceUnknownGpu;
+
+  /// No description provided for @actionUseRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this'**
+  String get actionUseRecommended;
+
+  /// No description provided for @switchLoadModeBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'A reply is being generated. Try again when it finishes.'**
+  String get switchLoadModeBusy;
+
+  /// No description provided for @stateReadyGpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded into memory · GPU acceleration'**
+  String get stateReadyGpu;
+
+  /// No description provided for @stateReadyCpuOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded into memory · CPU only'**
+  String get stateReadyCpuOnly;
+
   /// No description provided for @settingsModels.
   ///
   /// In en, this message translates to:

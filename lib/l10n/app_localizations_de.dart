@@ -109,6 +109,91 @@ class AppLocalizationsDe extends AppLocalizations {
       'Der auf diesem Gerät eingestellten Sprache folgen';
 
   @override
+  String get settingsLoadMode => 'Modell laden';
+
+  @override
+  String get settingsLoadModeSubtitle =>
+      'Wo das Modell im Speicher läuft. Die Änderung greift beim nächsten Laden.';
+
+  @override
+  String get loadModeAuto => 'Automatisch (empfohlen)';
+
+  @override
+  String get loadModeAutoSubtitle =>
+      'Legt so viele Schichten auf die Grafikkarte, wie in den freien Speicher passen; der Rest bleibt auf der CPU.';
+
+  @override
+  String get loadModeGpu => 'GPU-Beschleunigung';
+
+  @override
+  String get loadModeGpuSubtitle =>
+      'Bevorzugt die Grafikkarte: legt so viele Schichten darauf, wie in den freien Speicher passen, und weicht auf die CPU aus, wenn keine passt.';
+
+  @override
+  String get loadModeCpu => 'Nur CPU';
+
+  @override
+  String get loadModeCpuSubtitle =>
+      'Führt jede Schicht auf dem Prozessor aus. Am langsamsten, funktioniert aber überall.';
+
+  @override
+  String get loadDeviceChecking => 'Hardware dieses Geräts wird geprüft…';
+
+  @override
+  String get loadDeviceNone => 'Keine nutzbare Grafikbeschleunigung gefunden.';
+
+  @override
+  String loadDeviceGpu(String name, String free, String total) {
+    return '$name · $free frei von $total';
+  }
+
+  @override
+  String get loadDeviceGpuGeneric =>
+      'Grafikbeschleunigung ist auf diesem Gerät verfügbar.';
+
+  @override
+  String loadAdviceTitle(String mode) {
+    return 'Empfehlung: $mode';
+  }
+
+  @override
+  String get loadAdviceNoGpu =>
+      'Das Modell läuft hier nur zuverlässig auf der CPU.';
+
+  @override
+  String get loadAdviceGpuFits =>
+      'Der freie Grafikspeicher fasst das ganze Modell, GPU-Beschleunigung ist daher am schnellsten.';
+
+  @override
+  String get loadAdvicePartialFit =>
+      'Der Grafikspeicher ist zu klein für das ganze Modell; der automatische Plan legt so viele Schichten wie möglich darauf.';
+
+  @override
+  String get loadAdviceSharedMemory =>
+      'Prozessor und Grafik teilen sich hier den Speicher, GPU-Beschleunigung kostet also keinen zusätzlichen Speicher.';
+
+  @override
+  String get loadAdviceGpuWeb =>
+      'Dieser Browser bietet WebGPU, das Modell kann auf der Grafikkarte laufen.';
+
+  @override
+  String get loadAdviceUnknownGpu =>
+      'Die Grafikkarte meldet ihren Speicher nicht; der automatische Plan passt die Last beim Laden an.';
+
+  @override
+  String get actionUseRecommended => 'Übernehmen';
+
+  @override
+  String get switchLoadModeBusy =>
+      'Eine Antwort wird erzeugt. Versuche es danach erneut.';
+
+  @override
+  String get stateReadyGpu => 'Im Speicher geladen · GPU-Beschleunigung';
+
+  @override
+  String get stateReadyCpuOnly => 'Im Speicher geladen · nur CPU';
+
+  @override
   String get settingsModels => 'Lokale Modelle';
 
   @override

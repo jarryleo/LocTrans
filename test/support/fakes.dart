@@ -37,8 +37,27 @@ class FakeEngine implements LlamaEngine {
   /// What the next GPU memory fit report says, as a fitted load would set it.
   GpuMemoryFitReport? fitReport;
 
+  /// The GPU-class devices the probe reports.
+  List<GpuDeviceInfo> gpuDevices = const [];
+
+  /// Whether the probe says the runtime has a GPU path.
+  bool gpuSupported = false;
+
+  /// The device memory the probe reports.
+  ({int total, int free}) vram = (total: 0, free: 0);
+
   @override
   Future<GpuMemoryFitReport?> getGpuMemoryFitReport() async => fitReport;
+
+  @override
+  Future<bool> isGpuSupported() async => gpuSupported;
+
+  @override
+  Future<({int total, int free})> getVramInfo() async => vram;
+
+  @override
+  Future<List<GpuDeviceInfo>> listGpuDevices({List<GpuBackend> probeBackends = const []}) async =>
+      gpuDevices;
 
   bool ready = false;
   bool disposed = false;
@@ -102,9 +121,7 @@ class FakeEngine implements LlamaEngine {
   /// Ends the running generation. [atLimit] marks the reply as cut short.
   void finish({bool atLimit = false}) {
     final generation = _generation!;
-    generation.add(
-      _chunk(const <String, dynamic>{}, finishReason: atLimit ? 'length' : 'stop'),
-    );
+    generation.add(_chunk(const <String, dynamic>{}, finishReason: atLimit ? 'length' : 'stop'));
     unawaited(generation.close());
   }
 
@@ -115,11 +132,7 @@ class FakeEngine implements LlamaEngine {
       'created': 0,
       'model': 'fake',
       'choices': [
-        {
-          'index': 0,
-          'delta': delta,
-          if (finishReason != null) 'finish_reason': finishReason,
-        },
+        {'index': 0, 'delta': delta, if (finishReason != null) 'finish_reason': finishReason},
       ],
     });
   }
@@ -203,9 +216,7 @@ class FakeDownloadManager implements ModelDownloadManager {
   }
 
   @override
-  Future<List<ModelCacheEntry>> list({String? cacheDirectory}) async => [
-    if (entry != null) entry!,
-  ];
+  Future<List<ModelCacheEntry>> list({String? cacheDirectory}) async => [if (entry != null) entry!];
 
   @override
   Future<ModelCacheEntry?> get(String cacheKey, {String? cacheDirectory}) async {

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:llamadart/llamadart.dart';
 
 import 'format.dart';
+import 'load_mode.dart';
 import 'model_spec.dart';
 
 /// Where the model stands from the user's point of view.
@@ -76,15 +77,20 @@ class ModelService extends ChangeNotifier {
     required ModelSpec spec,
     ModelDownloadManager? downloadManager,
     ModelParams? params,
+    LoadMode loadMode = LoadMode.auto,
   }) : _engine = engine,
        _spec = spec,
        _source = spec.source,
        _downloadManager = downloadManager,
-       _params = params ?? defaultModelParams;
+       _params = params ?? defaultModelParams,
+       _loadMode = loadMode;
 
   final LlamaEngine _engine;
   final ModelDownloadManager? _downloadManager;
   final ModelParams _params;
+
+  /// Where the model runs; the user picks it in settings.
+  LoadMode _loadMode;
 
   /// The selected model, and where its file comes from.
   ModelSpec _spec;
@@ -114,6 +120,10 @@ class ModelService extends ChangeNotifier {
   /// goes straight to the CPU instead of failing and retrying again.
   final Set<String> _cpuOnlyModels = {};
 
+  /// The hardware the settings page shows, probed once and kept.
+  DeviceReport? _deviceReport;
+  Future<DeviceReport>? _probingDevice;
+
   double? _progress;
   int _receivedBytes = 0;
   int? _totalBytes;
@@ -136,6 +146,15 @@ class ModelService extends ChangeNotifier {
   /// Whether the model in memory runs on the CPU because the graphics card
   /// could not hold it, such as a small-VRAM card under Vulkan.
   bool get usesCpuFallback => _onCpuFallback;
+
+  /// Where the user asked the model to run.
+  LoadMode get loadMode => _loadMode;
+
+  /// The device probe the settings page shows, or null until it has run.
+  DeviceReport? get deviceReport => _deviceReport;
+
+  /// Whether [probeDevice] is still asking the engine about the hardware.
+  bool get isProbingDevice => _probingDevice != null;
 
   /// Whether a generation is running, from any page.
   bool get isGenerating => _isGenerating;
@@ -231,6 +250,55 @@ class ModelService extends ChangeNotifier {
     }
   }
 
+  /// Asks the engine what this device can do, and caches the answer.
+  ///
+  /// Settings calls this when it opens, so the user sees which card the model
+  /// would use and which plan fits it. A runtime that cannot answer says so
+  /// through an empty report rather than an error, since the app still works.
+  Future<DeviceReport> probeDevice() {
+    final cached = _deviceReport;
+    if (cached != null) return Future.value(cached);
+    final pending = _probingDevice;
+    if (pending != null) return pending;
+    return _probingDevice = _probeDevice().whenComplete(() => _probingDevice = null);
+  }
+
+  Future<DeviceReport> _probeDevice() async {
+    var gpuSupported = false;
+    var vram = (total: 0, free: 0);
+    var devices = const <GpuDeviceInfo>[];
+    if (!_disposed) {
+      try {
+        gpuSupported = await _engine.isGpuSupported();
+      } catch (_) {
+        // A backend that cannot answer has no GPU path to report either.
+      }
+      try {
+        vram = await _engine.getVramInfo();
+      } catch (_) {
+        // The device memory is a hint, not a requirement.
+      }
+      try {
+        devices = await _engine.listGpuDevices(probeBackends: _probeBackends);
+      } catch (_) {
+        // Keep the support flag and whatever memory the backend reported.
+      }
+    }
+    final report = DeviceReport(devices: devices, gpuSupported: gpuSupported, vram: vram);
+    _deviceReport = report;
+    _notify();
+    return report;
+  }
+
+  /// The GPU modules to load before enumerating devices: the ones this
+  /// platform's bundled runtime can actually run.
+  static List<GpuBackend> get _probeBackends => switch (defaultTargetPlatform) {
+    TargetPlatform.windows || TargetPlatform.linux => const [GpuBackend.vulkan, GpuBackend.cuda],
+    TargetPlatform.macOS || TargetPlatform.iOS => const [GpuBackend.metal],
+    TargetPlatform.android => const [GpuBackend.vulkan],
+    _ => const [],
+  };
+
   /// Switches to [model], which may already be on disk or need a download.
   ///
   /// Anything in flight for the previous model is stopped first; the caller's
@@ -301,18 +369,43 @@ class ModelService extends ChangeNotifier {
   Future<void> _downloadInBrowser() async {
     _resetProgress();
     _setPhase(ModelPhase.downloading);
+    var fellBack = false;
     try {
       await _engine.setModel(
         LlamaModel(_source),
-        params: _params,
+        params: _paramsForMode,
         download: ModelLoadOptions.defaults,
         onProgress: _applyProgress,
       );
-      _model = LlamaModel(_source);
-      _setPhase(ModelPhase.ready);
     } on LlamaException catch (error) {
-      _fail(error);
+      if (_loadMode == LoadMode.cpu || !_isGpuLoadFailure(error)) {
+        _fail(error);
+        return;
+      }
+      // A browser without WebGPU cannot honor an explicit GPU choice, but the
+      // CPU runtime still runs the model.
+      try {
+        await _engine.unloadModel();
+      } on LlamaException {
+        // Nothing to release, or the failed attempt left nothing usable.
+      }
+      try {
+        await _engine.setModel(
+          LlamaModel(_source),
+          params: _cpuParams,
+          download: ModelLoadOptions.defaults,
+          onProgress: _applyProgress,
+        );
+        fellBack = true;
+      } on LlamaException catch (cpuError) {
+        _fail(cpuError);
+        return;
+      }
     }
+    if (_disposed) return;
+    _onCpuFallback = fellBack;
+    _model = LlamaModel(_source);
+    _setPhase(ModelPhase.ready);
   }
 
   /// Cancels a running download. A later download resumes from the partial file.
@@ -330,6 +423,26 @@ class ModelService extends ChangeNotifier {
     final model = _model;
     if (model == null) return false;
     return _loading = _load(model).whenComplete(() => _loading = null);
+  }
+
+  /// Changes where the model runs.
+  ///
+  /// A model already in memory is released, because a load cannot change its
+  /// device; the next request loads it again under [mode]. A reply that is
+  /// streaming keeps its model until it ends.
+  Future<void> setLoadMode(LoadMode mode) async {
+    if (mode == _loadMode) return;
+    _loadMode = mode;
+    if (mode == LoadMode.gpu) {
+      // The user asked for the card, so forget this session's failures that
+      // sent earlier loads to the CPU.
+      _cpuOnlyModels.clear();
+    }
+    _notify();
+    if (_disposed || _phase != ModelPhase.ready || _isGenerating) return;
+    await _releaseEngineModel();
+    if (_disposed) return;
+    _setPhase(hasModel ? ModelPhase.available : ModelPhase.missing);
   }
 
   /// Releases the memory the model takes. The next request loads it again.
@@ -402,21 +515,23 @@ class ModelService extends ChangeNotifier {
     _isGenerating = true;
     _notify();
     // A small model is faster, and its replies no worse, without reasoning.
-    _generation = _engine.create(messages, params: params, enableThinking: false).listen(
-      (chunk) {
-        finishReason = chunk.finishReason ?? finishReason;
-        if (chunk.text.isEmpty) return;
-        text.write(chunk.text);
-        onDelta(chunk.text);
-      },
-      onError: (Object error, StackTrace stackTrace) {
-        if (!done.isCompleted) done.completeError(error, stackTrace);
-      },
-      onDone: () {
-        if (!done.isCompleted) done.complete();
-      },
-      cancelOnError: true,
-    );
+    _generation = _engine
+        .create(messages, params: params, enableThinking: false)
+        .listen(
+          (chunk) {
+            finishReason = chunk.finishReason ?? finishReason;
+            if (chunk.text.isEmpty) return;
+            text.write(chunk.text);
+            onDelta(chunk.text);
+          },
+          onError: (Object error, StackTrace stackTrace) {
+            if (!done.isCompleted) done.completeError(error, stackTrace);
+          },
+          onDone: () {
+            if (!done.isCompleted) done.complete();
+          },
+          cancelOnError: true,
+        );
     try {
       await done.future;
     } finally {
@@ -425,10 +540,7 @@ class ModelService extends ChangeNotifier {
       _isGenerating = false;
       _notify();
     }
-    return GenerationResult(
-      text.toString(),
-      truncated: finishReason == LlamaFinishReason.length,
-    );
+    return GenerationResult(text.toString(), truncated: finishReason == LlamaFinishReason.length);
   }
 
   /// Stops the running generation. The text produced so far is kept.
@@ -457,12 +569,14 @@ class ModelService extends ChangeNotifier {
 
   Future<bool> _load(LlamaModel model) async {
     _setPhase(ModelPhase.loading);
-    final cpuOnly = _cpuOnlyModels.contains(_spec.id);
-    final params = cpuOnly ? _cpuParams : _params;
+    // Only automatic lets an earlier failure remember the model as CPU-only;
+    // a user who picked the GPU means it.
+    final cpuOnly = _loadMode == LoadMode.auto && _cpuOnlyModels.contains(_spec.id);
+    final params = cpuOnly ? _cpuParams : _paramsForMode;
     try {
       await _engine.setModel(model, params: params);
     } on LlamaException catch (error) {
-      if (!_isGpuLoadFailure(error)) {
+      if (_loadMode == LoadMode.cpu || !_isGpuLoadFailure(error)) {
         if (!_disposed) _fail(error);
         return false;
       }
@@ -472,7 +586,9 @@ class ModelService extends ChangeNotifier {
     }
     if (_disposed) return false;
     if (cpuOnly) _onCpuFallback = true;
-    if (!_onCpuFallback) _onCpuFallback = await _fitSaysCpu();
+    if (!_onCpuFallback && _loadMode != LoadMode.cpu) {
+      _onCpuFallback = await _fitSaysCpu();
+    }
     _setPhase(ModelPhase.ready);
     return true;
   }
@@ -489,13 +605,27 @@ class ModelService extends ChangeNotifier {
     }
   }
 
-  /// Load parameters that keep every layer on the CPU, whatever the default
-  /// parameters asked for.
-  ModelParams get _cpuParams => ModelParams(
-    contextSize: _params.contextSize,
-    device: ComputeDevice.cpu,
-    gpuLayers: 0,
-  );
+  /// Load parameters for the mode the user chose.
+  ///
+  /// The automatic plan is the default parameters; the GPU plan demands the
+  /// card and still fits the layer count to its free memory, which keeps a
+  /// Vulkan or CUDA load from failing to allocate. The web runtime rejects
+  /// the fit, so the browser asks for the card directly.
+  ModelParams get _paramsForMode => switch (_loadMode) {
+    LoadMode.auto => _params,
+    LoadMode.gpu => _params.copyWith(
+      device: ComputeDevice.gpu,
+      gpuLayers: ModelParams.maxGpuLayers,
+      gpuMemoryFit: kIsWeb ? null : const GpuMemoryFit(),
+      clearGpuMemoryFit: kIsWeb,
+    ),
+    LoadMode.cpu => _cpuParams,
+  };
+
+  /// Load parameters that keep every layer on the CPU, whatever the chosen
+  /// mode asked for.
+  ModelParams get _cpuParams =>
+      _params.copyWith(device: ComputeDevice.cpu, gpuLayers: 0, clearGpuMemoryFit: true);
 
   /// Retries [model] on the CPU after its GPU attempt failed. Returns whether
   /// the model got loaded.
@@ -513,7 +643,8 @@ class ModelService extends ChangeNotifier {
       if (!_disposed) _fail(error);
       return false;
     }
-    _cpuOnlyModels.add(_spec.id);
+    if (_disposed) return false;
+    if (_loadMode == LoadMode.auto) _cpuOnlyModels.add(_spec.id);
     _onCpuFallback = true;
     return true;
   }
@@ -523,8 +654,17 @@ class ModelService extends ChangeNotifier {
   static bool _isGpuLoadFailure(LlamaException error) {
     if (error is LlamaGpuMemoryFitException) return true;
     final message = error.toString().toLowerCase();
+    // The runtime refusing a device it cannot provide is a GPU problem too:
+    // an iOS simulator, a platform without the module, a browser without
+    // WebGPU. Trying the CPU is the right answer for all of them.
+    if (error is LlamaUnsupportedException) {
+      return _gpuUnavailableHints.any(message.contains);
+    }
     return _gpuFailureHints.any(message.contains);
   }
+
+  /// What a runtime says when it cannot run the model on a GPU at all.
+  static const _gpuUnavailableHints = ['computedevice.gpu', 'webgpu', 'no gpu device'];
 
   /// What a backend says when its device memory runs out.
   static const _gpuFailureHints = [

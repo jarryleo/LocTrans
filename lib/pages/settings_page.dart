@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../app_services.dart';
 import '../core/app_language.dart';
 import '../core/format.dart';
+import '../core/load_mode.dart';
 import '../core/model_service.dart';
 import '../core/model_spec.dart';
 import '../core/page_navigation.dart';
@@ -35,6 +36,10 @@ class _SettingsPageState extends State<SettingsPage> {
     super.initState();
     _changes = Listenable.merge([_services.model, _services.settings]);
     _services.pages.addListener(_onPageChanged);
+    // A page opened directly on settings still needs the hardware report.
+    if (_services.pages.page == PageNavigation.settings) {
+      unawaited(_services.model.probeDevice());
+    }
   }
 
   @override
@@ -45,17 +50,27 @@ class _SettingsPageState extends State<SettingsPage> {
 
   /// A model deleted outside the app is noticed when the page is opened again.
   void _onPageChanged() {
-    if (_services.pages.page == PageNavigation.settings) {
-      unawaited(_services.model.refreshInstalled());
+    if (_services.pages.page != PageNavigation.settings) return;
+    unawaited(_services.model.refreshInstalled());
+    unawaited(_services.model.probeDevice());
+  }
+
+  /// Changes where the model runs, refusing while a reply streams.
+  Future<void> _setLoadMode(LoadMode mode) async {
+    final l10n = AppLocalizations.of(context);
+    if (_services.model.isGenerating) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.switchLoadModeBusy)));
+      return;
     }
+    await _services.selectLoadMode(mode);
   }
 
   Future<void> _select(ModelSpec spec) async {
     final switched = await _services.selectModel(spec);
     if (switched || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).switchModelBusy)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).switchModelBusy)));
   }
 
   /// Switches to [spec] when needed, then downloads it.
@@ -73,9 +88,7 @@ class _SettingsPageState extends State<SettingsPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.removeModelTitle),
-        content: Text(
-          l10n.removeModelBody(spec.displayName, formatBytes(spec.sizeBytes)),
-        ),
+        content: Text(l10n.removeModelBody(spec.displayName, formatBytes(spec.sizeBytes))),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -91,9 +104,9 @@ class _SettingsPageState extends State<SettingsPage> {
     if (confirmed != true || !mounted) return;
     await _services.model.removeModel(spec);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.removeModelDone(spec.displayName))),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.removeModelDone(spec.displayName))));
   }
 
   /// Lets the user pick the interface language, or follow the device.
@@ -159,14 +172,16 @@ class _SettingsPageState extends State<SettingsPage> {
             const SizedBox(height: 10),
             _AppearanceCard(settings: _services.settings),
             const SizedBox(height: 26),
-            _SectionHeader(
-              title: l10n.settingsLanguage,
-              subtitle: l10n.settingsLanguageSubtitle,
-            ),
+            _SectionHeader(title: l10n.settingsLanguage, subtitle: l10n.settingsLanguageSubtitle),
             const SizedBox(height: 10),
-            _LanguageCard(
-              language: _services.settings.appLanguage,
-              onTap: _pickLanguage,
+            _LanguageCard(language: _services.settings.appLanguage, onTap: _pickLanguage),
+            const SizedBox(height: 26),
+            _SectionHeader(title: l10n.settingsLoadMode, subtitle: l10n.settingsLoadModeSubtitle),
+            const SizedBox(height: 10),
+            _LoadModeCard(
+              model: _services.model,
+              mode: _services.settings.loadMode,
+              onChanged: _setLoadMode,
             ),
             const SizedBox(height: 26),
             _SectionHeader(title: l10n.settingsModels, subtitle: _storageSummary(l10n)),
@@ -179,7 +194,11 @@ class _SettingsPageState extends State<SettingsPage> {
               padding: const EdgeInsets.fromLTRB(6, 2, 6, 0),
               child: Text(
                 l10n.settingsModelsNote,
-                style: TextStyle(fontSize: 12.5, height: 1.5, color: theme.colorScheme.onSurfaceVariant),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.5,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ],
@@ -226,9 +245,7 @@ class _SettingsPageState extends State<SettingsPage> {
         return _ModelState(l10n.stateMissing, downloadable: true);
       case ModelPhase.downloading:
         return _ModelState(
-          model.isVerifying
-              ? l10n.stateVerifying
-              : l10n.stateDownloading(_downloadDetail(model)),
+          model.isVerifying ? l10n.stateVerifying : l10n.stateDownloading(_downloadDetail(model)),
           progress: model.downloadProgress,
           downloading: true,
         );
@@ -237,10 +254,17 @@ class _SettingsPageState extends State<SettingsPage> {
       case ModelPhase.available:
         return _ModelState(l10n.stateAvailable);
       case ModelPhase.ready:
-        return _ModelState(
-          model.usesCpuFallback ? l10n.stateReadyCpu : l10n.stateReady,
-          ready: true,
-        );
+        final String label;
+        if (model.usesCpuFallback) {
+          label = l10n.stateReadyCpu;
+        } else {
+          label = switch (model.loadMode) {
+            LoadMode.cpu => l10n.stateReadyCpuOnly,
+            LoadMode.gpu => l10n.stateReadyGpu,
+            LoadMode.auto => l10n.stateReady,
+          };
+        }
+        return _ModelState(label, ready: true);
       case ModelPhase.failed:
         final prefix = model.hasModel ? l10n.stateLoadFailed : l10n.stateDownloadFailed;
         return _ModelState(
@@ -264,6 +288,38 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 }
 
+/// The load mode's own name, for the recommendation line.
+String _loadModeLabel(AppLocalizations l10n, LoadMode mode) => switch (mode) {
+  LoadMode.auto => l10n.loadModeAuto,
+  LoadMode.gpu => l10n.loadModeGpu,
+  LoadMode.cpu => l10n.loadModeCpu,
+};
+
+/// What the hardware probe found, in one line.
+String _deviceLine(AppLocalizations l10n, DeviceReport? report) {
+  if (report == null) return l10n.loadDeviceChecking;
+  final gpu = report.primaryGpu;
+  if (gpu != null && gpu.memoryTotalBytes > 0) {
+    return l10n.loadDeviceGpu(
+      gpu.description,
+      formatBytes(gpu.memoryFreeBytes),
+      formatBytes(gpu.memoryTotalBytes),
+    );
+  }
+  if (report.hasGpu) return l10n.loadDeviceGpuGeneric;
+  return l10n.loadDeviceNone;
+}
+
+/// Why the recommendation picked its plan.
+String _adviceText(AppLocalizations l10n, LoadAdvice advice) => switch (advice) {
+  LoadAdvice.noGpu => l10n.loadAdviceNoGpu,
+  LoadAdvice.gpuFits => l10n.loadAdviceGpuFits,
+  LoadAdvice.partialFit => l10n.loadAdvicePartialFit,
+  LoadAdvice.sharedMemory => l10n.loadAdviceSharedMemory,
+  LoadAdvice.webGpu => l10n.loadAdviceGpuWeb,
+  LoadAdvice.unknownGpu => l10n.loadAdviceUnknownGpu,
+};
+
 /// The catalog's one-line description in the interface language.
 ///
 /// The spec's own summary is Chinese, so it is only the fallback for a model
@@ -276,6 +332,160 @@ String _modelSummaryFor(AppLocalizations l10n, ModelSpec spec) {
   if (spec.id == ModelCatalog.minicpm5_2b.id) return l10n.modelSummaryMinicpm2b;
   if (spec.id == ModelCatalog.gemma4E2b.id) return l10n.modelSummaryGemma;
   return spec.summary;
+}
+
+/// How the model is placed on the device, and what this device suggests.
+class _LoadModeCard extends StatelessWidget {
+  const _LoadModeCard({required this.model, required this.mode, required this.onChanged});
+
+  final ModelService model;
+  final LoadMode mode;
+  final ValueChanged<LoadMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
+    final report = model.deviceReport;
+    final recommendation = report?.recommendationFor(modelBytes: model.model.sizeBytes);
+    final options = [
+      (LoadMode.auto, Icons.auto_awesome_rounded, l10n.loadModeAuto, l10n.loadModeAutoSubtitle),
+      (LoadMode.gpu, Icons.bolt_rounded, l10n.loadModeGpu, l10n.loadModeGpuSubtitle),
+      (LoadMode.cpu, Icons.memory_rounded, l10n.loadModeCpu, l10n.loadModeCpuSubtitle),
+    ];
+    return Card(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 13),
+            child: Row(
+              children: [
+                Icon(Icons.developer_board_rounded, size: 21, color: scheme.onSurfaceVariant),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    _deviceLine(l10n, report),
+                    style: TextStyle(fontSize: 13, height: 1.4, color: scheme.onSurfaceVariant),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(indent: 56, height: 1),
+          for (final (index, option) in options.indexed) ...[
+            if (index > 0) const Divider(indent: 56, height: 1),
+            _LoadModeRow(
+              icon: option.$2,
+              title: option.$3,
+              subtitle: option.$4,
+              selected: mode == option.$1,
+              onTap: () => onChanged(option.$1),
+            ),
+          ],
+          if (recommendation != null) ...[
+            const Divider(indent: 56, height: 1),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 10, 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    recommendation.mode == mode
+                        ? Icons.verified_rounded
+                        : Icons.tips_and_updates_outlined,
+                    size: 18,
+                    color: recommendation.mode == mode ? scheme.primary : scheme.tertiary,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 3,
+                      children: [
+                        Text(
+                          l10n.loadAdviceTitle(_loadModeLabel(l10n, recommendation.mode)),
+                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                        ),
+                        Text(
+                          _adviceText(l10n, recommendation.advice),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.4,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (recommendation.mode != mode) ...[
+                    const SizedBox(width: 8),
+                    TextButton(
+                      onPressed: () => onChanged(recommendation.mode),
+                      child: Text(l10n.actionUseRecommended),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One row of the load-mode card.
+class _LoadModeRow extends StatelessWidget {
+  const _LoadModeRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 13, 18, 13),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 21, color: scheme.onSurfaceVariant),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                  Text(
+                    subtitle,
+                    style: TextStyle(fontSize: 12.5, height: 1.4, color: scheme.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Icon(
+              selected ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
+              size: 20,
+              color: selected ? scheme.primary : scheme.outlineVariant,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// What the selected model is doing right now.
@@ -358,7 +568,9 @@ class _AppearanceCard extends StatelessWidget {
                           ? Icons.radio_button_checked_rounded
                           : Icons.radio_button_unchecked_rounded,
                       size: 20,
-                      color: settings.themeMode == option.$1 ? scheme.primary : scheme.outlineVariant,
+                      color: settings.themeMode == option.$1
+                          ? scheme.primary
+                          : scheme.outlineVariant,
                     ),
                   ],
                 ),
@@ -435,9 +647,7 @@ class _LanguageOption extends StatelessWidget {
             children: [
               SizedBox(
                 width: 28,
-                child: selected
-                    ? Icon(Icons.check_rounded, size: 20, color: scheme.primary)
-                    : null,
+                child: selected ? Icon(Icons.check_rounded, size: 20, color: scheme.primary) : null,
               ),
               Expanded(child: Text(label, style: const TextStyle(fontSize: 15))),
             ],
@@ -530,7 +740,11 @@ class _ModelCard extends StatelessWidget {
                       ),
                       Text(
                         _modelSummaryFor(l10n, spec),
-                        style: TextStyle(fontSize: 12.5, height: 1.45, color: scheme.onSurfaceVariant),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.45,
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -632,7 +846,11 @@ class _StatusLine extends StatelessWidget {
             Expanded(
               child: Text(
                 status.label,
-                style: TextStyle(fontSize: 12.5, height: 1.45, color: failed ? scheme.error : scheme.onSurfaceVariant),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.45,
+                  color: failed ? scheme.error : scheme.onSurfaceVariant,
+                ),
               ),
             ),
             if (actions.isNotEmpty) ...[
@@ -698,10 +916,7 @@ class _SectionHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 4,
         children: [
-          Text(
-            title,
-            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
+          Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
           Text(
             subtitle,
             style: TextStyle(fontSize: 12.5, color: theme.colorScheme.onSurfaceVariant),

@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_language.dart';
 import 'languages.dart';
+import 'load_mode.dart';
 import 'model_spec.dart';
 
 /// Settings that persist between runs.
@@ -17,11 +18,13 @@ class SettingsController extends ChangeNotifier {
   static const _targetLanguageKey = 'targetLanguage';
   static const _modelIdKey = 'modelId';
   static const _appLanguageKey = 'appLanguage';
+  static const _loadModeKey = 'loadMode';
 
   ThemeMode _themeMode = ThemeMode.system;
   TargetLanguage _targetLanguage = TargetLanguage.chinese;
   AppLanguage _appLanguage = AppLanguage.system;
   String _modelId = ModelCatalog.defaultModel.id;
+  LoadMode _loadMode = LoadMode.auto;
 
   ThemeMode get themeMode => _themeMode;
   TargetLanguage get targetLanguage => _targetLanguage;
@@ -39,6 +42,9 @@ class SettingsController extends ChangeNotifier {
   /// The selected model's catalog entry.
   ModelSpec get model => ModelCatalog.resolve(_modelId);
 
+  /// Where the user asked the model to run, kept as a [LoadMode] name.
+  LoadMode get loadMode => _loadMode;
+
   /// Reads the stored values. Call once at startup.
   void load() {
     _themeMode = ThemeMode.values.firstWhere(
@@ -48,6 +54,7 @@ class SettingsController extends ChangeNotifier {
     _targetLanguage = TargetLanguage.fromName(_prefs.getString(_targetLanguageKey));
     _appLanguage = AppLanguage.fromCode(_prefs.getString(_appLanguageKey));
     _modelId = ModelCatalog.resolve(_prefs.getString(_modelIdKey)).id;
+    _loadMode = LoadMode.fromName(_prefs.getString(_loadModeKey));
   }
 
   set themeMode(ThemeMode value) {
@@ -75,6 +82,13 @@ class SettingsController extends ChangeNotifier {
     if (value == _modelId) return;
     _modelId = ModelCatalog.resolve(value).id;
     unawaited(_prefs.setString(_modelIdKey, _modelId));
+    notifyListeners();
+  }
+
+  set loadMode(LoadMode value) {
+    if (value == _loadMode) return;
+    _loadMode = value;
+    unawaited(_prefs.setString(_loadModeKey, value.name));
     notifyListeners();
   }
 }

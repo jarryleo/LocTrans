@@ -105,6 +105,79 @@ class AppLocalizationsZh extends AppLocalizations {
   String get languageSystemSubtitle => '使用系统设备的语言';
 
   @override
+  String get settingsLoadMode => '模型加载';
+
+  @override
+  String get settingsLoadModeSubtitle => '选择模型在哪种硬件上运行，改动会在下次加载模型时生效。';
+
+  @override
+  String get loadModeAuto => '自动（推荐）';
+
+  @override
+  String get loadModeAutoSubtitle => '按显卡空闲显存尽量多放层，放不下的部分留在 CPU 上。';
+
+  @override
+  String get loadModeGpu => 'GPU 加速';
+
+  @override
+  String get loadModeGpuSubtitle => '优先使用显卡：按空闲显存放尽量多的层，完全放不下时改用 CPU。';
+
+  @override
+  String get loadModeCpu => '仅 CPU';
+
+  @override
+  String get loadModeCpuSubtitle => '所有层都在处理器上运行。速度最慢，但任何设备都能用。';
+
+  @override
+  String get loadDeviceChecking => '正在检测本机硬件…';
+
+  @override
+  String get loadDeviceNone => '未检测到可用的显卡加速。';
+
+  @override
+  String loadDeviceGpu(String name, String free, String total) {
+    return '$name · 空闲 $free / 共 $total';
+  }
+
+  @override
+  String get loadDeviceGpuGeneric => '本机支持显卡加速。';
+
+  @override
+  String loadAdviceTitle(String mode) {
+    return '建议：$mode';
+  }
+
+  @override
+  String get loadAdviceNoGpu => '本机只能用 CPU 稳定运行。';
+
+  @override
+  String get loadAdviceGpuFits => '显卡空闲显存足以放下整个模型，GPU 加速最快。';
+
+  @override
+  String get loadAdvicePartialFit => '显卡显存放不下整个模型，自动模式会尽量多放几层在显卡上。';
+
+  @override
+  String get loadAdviceSharedMemory => '本机的 CPU 和显卡共享内存，交给显卡运行不额外占用内存。';
+
+  @override
+  String get loadAdviceGpuWeb => '浏览器支持 WebGPU，可以交给显卡运行。';
+
+  @override
+  String get loadAdviceUnknownGpu => '显卡没有报告显存大小，自动模式会在加载时按空闲显存适配。';
+
+  @override
+  String get actionUseRecommended => '采用建议';
+
+  @override
+  String get switchLoadModeBusy => '正在生成回复，请稍后再切换加载方式。';
+
+  @override
+  String get stateReadyGpu => '已加载到内存 · GPU 加速';
+
+  @override
+  String get stateReadyCpuOnly => '已加载到内存 · 仅 CPU';
+
+  @override
   String get settingsModels => '本地模型';
 
   @override
@@ -455,6 +528,79 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get languageSystemSubtitle => '使用系統裝置的語言';
+
+  @override
+  String get settingsLoadMode => '模型載入';
+
+  @override
+  String get settingsLoadModeSubtitle => '選擇模型在哪種硬體上執行，變更會在下次載入模型時生效。';
+
+  @override
+  String get loadModeAuto => '自動（推薦）';
+
+  @override
+  String get loadModeAutoSubtitle => '依顯示卡閒置記憶體盡量多放層，放不下的部分留在 CPU 上。';
+
+  @override
+  String get loadModeGpu => 'GPU 加速';
+
+  @override
+  String get loadModeGpuSubtitle => '優先使用顯示卡：依閒置記憶體放盡量多的層，完全放不下時改用 CPU。';
+
+  @override
+  String get loadModeCpu => '僅 CPU';
+
+  @override
+  String get loadModeCpuSubtitle => '所有層都在處理器上執行。速度最慢，但任何裝置都能用。';
+
+  @override
+  String get loadDeviceChecking => '正在偵測本機硬體…';
+
+  @override
+  String get loadDeviceNone => '未偵測到可用的顯示卡加速。';
+
+  @override
+  String loadDeviceGpu(String name, String free, String total) {
+    return '$name · 閒置 $free / 共 $total';
+  }
+
+  @override
+  String get loadDeviceGpuGeneric => '本機支援顯示卡加速。';
+
+  @override
+  String loadAdviceTitle(String mode) {
+    return '建議：$mode';
+  }
+
+  @override
+  String get loadAdviceNoGpu => '本機只能用 CPU 穩定執行。';
+
+  @override
+  String get loadAdviceGpuFits => '顯示卡閒置記憶體足以放下整個模型，GPU 加速最快。';
+
+  @override
+  String get loadAdvicePartialFit => '顯示卡記憶體放不下整個模型，自動模式會盡量多放幾層在顯示卡上。';
+
+  @override
+  String get loadAdviceSharedMemory => '本機的 CPU 和顯示卡共用記憶體，交給顯示卡執行不額外佔用記憶體。';
+
+  @override
+  String get loadAdviceGpuWeb => '瀏覽器支援 WebGPU，可以交給顯示卡執行。';
+
+  @override
+  String get loadAdviceUnknownGpu => '顯示卡沒有回報記憶體大小，自動模式會在載入時依閒置記憶體調整。';
+
+  @override
+  String get actionUseRecommended => '採用建議';
+
+  @override
+  String get switchLoadModeBusy => '正在生成回覆，請稍後再切換載入方式。';
+
+  @override
+  String get stateReadyGpu => '已載入到記憶體 · GPU 加速';
+
+  @override
+  String get stateReadyCpuOnly => '已載入到記憶體 · 僅 CPU';
 
   @override
   String get settingsModels => '本機模型';

@@ -109,6 +109,92 @@ class AppLocalizationsPt extends AppLocalizations {
       'Seguir o idioma definido neste dispositivo';
 
   @override
+  String get settingsLoadMode => 'Carregamento do modelo';
+
+  @override
+  String get settingsLoadModeSubtitle =>
+      'Onde o modelo é executado na memória. A mudança vale no próximo carregamento.';
+
+  @override
+  String get loadModeAuto => 'Automático (recomendado)';
+
+  @override
+  String get loadModeAutoSubtitle =>
+      'Coloca na placa gráfica tantas camadas quantas cabem na memória livre e deixa o resto na CPU.';
+
+  @override
+  String get loadModeGpu => 'Aceleração GPU';
+
+  @override
+  String get loadModeGpuSubtitle =>
+      'Prefere a placa gráfica: coloca nela tantas camadas quantas cabem e recorre à CPU quando nenhuma cabe.';
+
+  @override
+  String get loadModeCpu => 'Somente CPU';
+
+  @override
+  String get loadModeCpuSubtitle =>
+      'Executa todas as camadas no processador. A opção mais lenta, mas funciona em qualquer máquina.';
+
+  @override
+  String get loadDeviceChecking => 'A verificar o hardware deste dispositivo…';
+
+  @override
+  String get loadDeviceNone =>
+      'Nenhuma aceleração gráfica utilizável encontrada.';
+
+  @override
+  String loadDeviceGpu(String name, String free, String total) {
+    return '$name · $free livres de $total';
+  }
+
+  @override
+  String get loadDeviceGpuGeneric =>
+      'A aceleração gráfica está disponível neste dispositivo.';
+
+  @override
+  String loadAdviceTitle(String mode) {
+    return 'Recomendado: $mode';
+  }
+
+  @override
+  String get loadAdviceNoGpu =>
+      'O modelo só funciona de forma fiável na CPU aqui.';
+
+  @override
+  String get loadAdviceGpuFits =>
+      'A memória livre da placa gráfica comporta o modelo inteiro, a aceleração GPU é a mais rápida.';
+
+  @override
+  String get loadAdvicePartialFit =>
+      'A placa gráfica é pequena demais para o modelo inteiro; o modo automático mantém nela as camadas que cabem.';
+
+  @override
+  String get loadAdviceSharedMemory =>
+      'O processador e a GPU partilham memória aqui, a aceleração GPU não ocupa memória extra.';
+
+  @override
+  String get loadAdviceGpuWeb =>
+      'Este navegador oferece WebGPU, o modelo pode ser executado na placa gráfica.';
+
+  @override
+  String get loadAdviceUnknownGpu =>
+      'A placa gráfica não indicou a sua memória; o modo automático ajusta-se ao carregar.';
+
+  @override
+  String get actionUseRecommended => 'Usar esta';
+
+  @override
+  String get switchLoadModeBusy =>
+      'Está a ser gerada uma resposta. Tente novamente quando terminar.';
+
+  @override
+  String get stateReadyGpu => 'Carregado na memória · aceleração GPU';
+
+  @override
+  String get stateReadyCpuOnly => 'Carregado na memória · somente CPU';
+
+  @override
   String get settingsModels => 'Modelos locais';
 
   @override

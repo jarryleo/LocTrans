@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/chat_controller.dart';
+import 'core/load_mode.dart';
 import 'core/model_service.dart';
 import 'core/model_spec.dart';
 import 'core/page_navigation.dart';
@@ -15,13 +16,10 @@ import 'core/translate_controller.dart';
 
 /// The objects the pages share, all created before the app starts.
 class AppServices {
-  AppServices({
-    required this.settings,
-    required this.model,
-    PageNavigation? pages,
-  }) : pages = pages ?? PageNavigation(),
-       translate = TranslateController(model),
-       chat = ChatController(model);
+  AppServices({required this.settings, required this.model, PageNavigation? pages})
+    : pages = pages ?? PageNavigation(),
+      translate = TranslateController(model),
+      chat = ChatController(model);
 
   final SettingsController settings;
   final ModelService model;
@@ -43,6 +41,15 @@ class AppServices {
     return switched;
   }
 
+  /// Changes where the model runs and remembers it for the next run.
+  ///
+  /// A loaded model is released, so the next request loads it under the new
+  /// plan.
+  Future<void> selectLoadMode(LoadMode mode) async {
+    settings.loadMode = mode;
+    await model.setLoadMode(mode);
+  }
+
   /// Releases the model and the engine. Await this before the app exits.
   Future<void> dispose() async {
     translate.dispose();
@@ -62,7 +69,11 @@ Future<AppServices> bootstrap() async {
     // The browser downloads the model itself; there is no file to manage.
     return AppServices(
       settings: settings,
-      model: ModelService(engine: LlamaEngine(LlamaBackend()), spec: spec),
+      model: ModelService(
+        engine: LlamaEngine(LlamaBackend()),
+        spec: spec,
+        loadMode: settings.loadMode,
+      ),
     );
   }
 
@@ -73,6 +84,7 @@ Future<AppServices> bootstrap() async {
       engine: LlamaEngine(LlamaBackend(), modelDownloadManager: manager),
       spec: spec,
       downloadManager: manager,
+      loadMode: settings.loadMode,
     ),
   );
 }
@@ -82,9 +94,7 @@ Future<AppServices> bootstrap() async {
 Future<ModelDownloadManager> _downloadManager() async {
   try {
     final support = await getApplicationSupportDirectory();
-    return DefaultModelDownloadManager.appPrivate(
-      cacheDirectory: p.join(support.path, 'models'),
-    );
+    return DefaultModelDownloadManager.appPrivate(cacheDirectory: p.join(support.path, 'models'));
   } catch (_) {
     // Without a directory of its own, the model goes to the default cache.
     return DefaultModelDownloadManager();

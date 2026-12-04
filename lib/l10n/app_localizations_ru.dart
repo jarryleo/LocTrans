@@ -109,6 +109,90 @@ class AppLocalizationsRu extends AppLocalizations {
       'Следовать языку, заданному на устройстве';
 
   @override
+  String get settingsLoadMode => 'Загрузка модели';
+
+  @override
+  String get settingsLoadModeSubtitle =>
+      'Где модель работает в памяти. Изменение применяется при следующей загрузке.';
+
+  @override
+  String get loadModeAuto => 'Автоматически (рекомендуется)';
+
+  @override
+  String get loadModeAutoSubtitle =>
+      'Размещает на видеокарте столько слоёв, сколько помещается в свободную память, остальное оставляет на CPU.';
+
+  @override
+  String get loadModeGpu => 'Ускорение на GPU';
+
+  @override
+  String get loadModeGpuSubtitle =>
+      'Предпочитает видеокарту: размещает на ней столько слоёв, сколько помещается, и переходит на CPU, если не помещается ни один.';
+
+  @override
+  String get loadModeCpu => 'Только CPU';
+
+  @override
+  String get loadModeCpuSubtitle =>
+      'Выполняет все слои на процессоре. Самый медленный вариант, но подходит любому устройству.';
+
+  @override
+  String get loadDeviceChecking => 'Проверка оборудования этого устройства…';
+
+  @override
+  String get loadDeviceNone => 'Подходящее ускорение на видеокарте не найдено.';
+
+  @override
+  String loadDeviceGpu(String name, String free, String total) {
+    return '$name · свободно $free из $total';
+  }
+
+  @override
+  String get loadDeviceGpuGeneric =>
+      'На этом устройстве доступно ускорение на видеокарте.';
+
+  @override
+  String loadAdviceTitle(String mode) {
+    return 'Рекомендация: $mode';
+  }
+
+  @override
+  String get loadAdviceNoGpu => 'Здесь модель надёжно работает только на CPU.';
+
+  @override
+  String get loadAdviceGpuFits =>
+      'Свободной памяти видеокарты хватает на всю модель, ускорение на GPU будет самым быстрым.';
+
+  @override
+  String get loadAdvicePartialFit =>
+      'Видеокарта слишком мала для всей модели; автоматический режим оставит на ней те слои, что помещаются.';
+
+  @override
+  String get loadAdviceSharedMemory =>
+      'Процессор и видеокарта используют общую память, поэтому ускорение на GPU не требует дополнительной памяти.';
+
+  @override
+  String get loadAdviceGpuWeb =>
+      'Этот браузер поддерживает WebGPU, модель может работать на видеокарте.';
+
+  @override
+  String get loadAdviceUnknownGpu =>
+      'Видеокарта не сообщила объём памяти; автоматический режим подстроится при загрузке.';
+
+  @override
+  String get actionUseRecommended => 'Использовать этот';
+
+  @override
+  String get switchLoadModeBusy =>
+      'Идёт создание ответа. Повторите попытку после завершения.';
+
+  @override
+  String get stateReadyGpu => 'Загружено в память · ускорение на GPU';
+
+  @override
+  String get stateReadyCpuOnly => 'Загружено в память · только CPU';
+
+  @override
   String get settingsModels => 'Локальные модели';
 
   @override
