@@ -8,7 +8,7 @@
 ![Flutter](https://img.shields.io/badge/Flutter-3.50.1-02569B?logo=flutter&logoColor=white)
 ![Platform](https://img.shields.io/badge/Windows%2010%2B%20%7C%20Android%207.0%2B-4C6BF5)
 ![Model](https://img.shields.io/badge/Model-6%20local%20GGUFs-6B5B95)
-![Version](https://img.shields.io/badge/Version-1.1.0-2EA043)
+![Version](https://img.shields.io/badge/Version-1.2.0-2EA043)
 
 Built with Flutter and [llamadart](https://pub.dev/packages/llamadart) (llama.cpp), running a GGUF model directly on the device. Ships for Windows and Android; the same code builds for macOS / iOS / Linux / Web.
 
@@ -20,8 +20,8 @@ Built with Flutter and [llamadart](https://pub.dev/packages/llamadart) (llama.cp
 
 | Platform | File | Notes |
 | --- | --- | --- |
-| Windows x64 | [LocTrans-Setup-1.1.0-x64.zip](https://github.com/jarryleo/LocTrans/releases/download/1.1.0/LocTrans-Setup-1.1.0-x64.zip) | Unzip and run the installer; Windows 10 or later |
-| Android | [LocTrans-1.1.0-release.zip](https://github.com/jarryleo/LocTrans/releases/download/1.1.0/LocTrans-1.1.0-release.zip) | Unzip and install the APK; Android 7.0 (minSdk 24) or later, arm64 |
+| Windows x64 | [LocTrans-Setup-1.2.0-x64.zip](https://github.com/jarryleo/LocTrans/releases/download/1.2.0/LocTrans-Setup-1.2.0-x64.zip) | Unzip and run the installer; Windows 10 or later |
+| Android | [LocTrans-1.2.0-release.zip](https://github.com/jarryleo/LocTrans/releases/download/1.2.0/LocTrans-1.2.0-release.zip) | Unzip and install the APK; Android 7.0 (minSdk 24) or later, arm64 |
 
 More builds on the [Releases](https://github.com/jarryleo/LocTrans/releases) page.
 
@@ -30,12 +30,14 @@ More builds on the [Releases](https://github.com/jarryleo/LocTrans/releases) pag
 ### Features
 
 - **Translate page** — source text on top, streamed translation below; copy, paste, clear, and `Ctrl / Cmd + Enter` to translate. The translation is revealed character by character as it arrives.
+- **Dictionary entries** — a single word is answered as a dictionary entry instead of a one-line translation: pronunciation, parts of speech, up to three numbered meanings, and an example with its translation. Longer input keeps the plain translation.
 - **Automatic direction** — with Chinese selected as the target, Chinese input is translated into English; every other selection is honoured as-is.
 - **14 target languages** — Chinese, English, Japanese, Korean, French, German, Spanish, Portuguese, Italian, Russian, Arabic, Thai, Vietnamese, Indonesian.
 - **Chat page** — free-form conversation with the local model, streamed smoothly character by character, copyable, with a "New chat" action.
 - **Settings page** — pick and switch between models at any time, listed smallest first, download or delete model files, and choose the interface language and theme.
 - **11 interface languages** — English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch, Português, Русский and العربية, with right-to-left layout for Arabic. The app starts in the device language; settings can pin a different one or go back to following the device. Devices set to an uncovered language fall back to English.
 - **Lazy model lifecycle** — nothing is loaded at startup; the first request loads the selected model. Downloads show progress, speed and ETA, are verified against SHA-256, and can be released from memory when idle. Switching models releases the old one first.
+- **Load mode you control** — settings offers Auto (fit the GPU offload to the free video memory, fall back to the CPU), GPU (insist on the card) and CPU (the safe path). Opening settings probes the hardware and suggests a plan for the selected model.
 - **Material 3 UI** — light / dark / system theme, bottom navigation on narrow windows, a rail on wide ones.
 
 ### Models
@@ -64,12 +66,12 @@ flutter run -d windows
 
 # Windows release
 flutter build windows --release
-# Then build the installer with Inno Setup 6 -> dist\LocTrans-Setup-1.1.0-x64.exe
+# Then build the installer with Inno Setup 6 -> dist\LocTrans-Setup-1.2.0-x64.exe
 & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" tool\windows_installer.iss
 
 # Android release
 flutter build apk --release --target-platform android-arm64
-# Then zip it for the release -> dist\LocTrans-1.1.0-release.zip
+# Then zip it for the release -> dist\LocTrans-1.2.0-release.zip
 ```
 
 - `hooks.user_defines` in `pubspec.yaml` keeps only the `llama_cpp` runtime; this project runs GGUF models only.
@@ -90,6 +92,9 @@ lib/
 │   ├── translator.dart    # script detection, target resolution, prompts, cleanup
 │   ├── chat_controller.dart, translate_controller.dart
 │   ├── page_navigation.dart, languages.dart, settings_controller.dart
+│   ├── app_language.dart  # interface languages and their locales
+│   ├── load_mode.dart     # auto / gpu / cpu, persisted as `loadMode`
+├── l10n/                  # app_*.arb entries and the generated AppLocalizations
 ├── pages/                 # translate page, chat page, settings page
 ├── widgets/               # language menu, model banner, shared widgets
 └── theme.dart             # Material 3 light and dark themes
@@ -101,7 +106,7 @@ Development conventions and known issues: [AGENTS.md](AGENTS.md). Product spec (
 
 - The first run must download a model (pick one in Settings); afterwards the app is fully offline unless you trigger another download.
 - Translations are prompted to output the translation only, capped at 1536 tokens per request — very long input can be truncated, and the UI says so.
-- A card with little video memory is handled: the GPU offload is fitted to free VRAM first, and if allocation still fails the model loads on the CPU automatically.
+- A card with little video memory is handled: the GPU offload is fitted to free video memory first, and a load that still fails on device memory is retried on the CPU and labelled as running on the CPU — in Auto and in GPU mode alike, so choosing GPU never leaves the app unusable.
 - The 0.8B model trades accuracy for size and speed; the 2B models (Qwen3.5-2B, MiniCPM5-2B, Gemma 4 E2B) are stronger but need more memory and download time. All of them are tuned for short to medium text, not long documents. Hy-MT3-1.8B is a translation specialist: excellent at its job, poor at small talk.
 - Translation and chat share one model instance, so only one generation runs at a time, and switching models releases the old one from memory.
 
@@ -117,8 +122,8 @@ On-device inference by [llamadart](https://pub.dev/packages/llamadart) and [llam
 
 | 平台 | 文件 | 说明 |
 | --- | --- | --- |
-| Windows x64 | [LocTrans-Setup-1.1.0-x64.zip](https://github.com/jarryleo/LocTrans/releases/download/1.1.0/LocTrans-Setup-1.1.0-x64.zip) | 解压后运行安装程序，需 Windows 10 及以上 |
-| Android | [LocTrans-1.1.0-release.zip](https://github.com/jarryleo/LocTrans/releases/download/1.1.0/LocTrans-1.1.0-release.zip) | 解压后安装 APK，需 Android 7.0（minSdk 24）及以上，arm64 |
+| Windows x64 | [LocTrans-Setup-1.2.0-x64.zip](https://github.com/jarryleo/LocTrans/releases/download/1.2.0/LocTrans-Setup-1.2.0-x64.zip) | 解压后运行安装程序，需 Windows 10 及以上 |
+| Android | [LocTrans-1.2.0-release.zip](https://github.com/jarryleo/LocTrans/releases/download/1.2.0/LocTrans-1.2.0-release.zip) | 解压后安装 APK，需 Android 7.0（minSdk 24）及以上，arm64 |
 
 更多版本见 [Releases](https://github.com/jarryleo/LocTrans/releases)。
 
@@ -127,12 +132,14 @@ On-device inference by [llamadart](https://pub.dev/packages/llamadart) and [llam
 ### 功能
 
 - **翻译页**：上方输入原文，下方流式输出译文（逐字平滑显示），支持复制、粘贴、清空，`Ctrl / Cmd + Enter` 直接翻译。
+- **词典模式**：只查一个词时不再给一行译文，而是按词典排版返回读音、词性、最多三组编号释义，以及例句与译文；长句仍走普通翻译。
 - **自动判断方向**：目标语言选为中文时，输入中文自动翻成英文；其余情况严格按所选目标语言翻译。
 - **14 种目标语言**：中文、英语、日语、韩语、法语、德语、西班牙语、葡萄牙语、意大利语、俄语、阿拉伯语、泰语、越南语、印尼语。
 - **对话页**：和本地模型自由聊天，回复逐字平滑输出、可复制、可随时「新对话」。
 - **设置页**：随时选择、切换本地模型（按文件体积从小到大排列），下载或删除模型文件，并设置界面语言与皮肤（浅色 / 深色 / 跟随系统）。
 - **11 种界面语言**：英语、简体中文、繁體中文、日语、韩语、西班牙语、法语、德语、葡萄牙语、俄语、阿拉伯语（阿拉伯语自动使用从右到左排版）。默认跟随系统设备语言，也可在设置里固定一种，或改回跟随系统；系统语言不在支持列表时回退到英语。
 - **模型懒加载**：启动时不占内存，第一次翻译或对话才加载所选的模型；下载时显示进度、速度与剩余时间，完成后校验 SHA-256，闲置时可手动「释放内存」；切换模型会先释放旧模型。
+- **加载方式可选**：设置页提供「自动 / 显卡 / CPU」三档——自动按可用显存决定卸载层数、分配失败再回退 CPU，显卡档强制走 GPU，CPU 档最稳；打开设置时会按硬件与所选模型大小给出建议。
 - **Material 3 UI**：浅色 / 深色 / 跟随系统，窄屏底部导航、宽屏侧边导航。
 
 ### 模型
@@ -161,10 +168,10 @@ flutter run -d windows
 
 # Windows 发布包
 flutter build windows --release
-# 再用 Inno Setup 6 打安装包，产物为 dist\LocTrans-Setup-1.1.0-x64.exe
+# 再用 Inno Setup 6 打安装包，产物为 dist\LocTrans-Setup-1.2.0-x64.exe
 & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" tool\windows_installer.iss
 
-# Android 发布包（打出来的 APK 是 arm64 单包，压缩后为 dist\LocTrans-1.1.0-release.zip）
+# Android 发布包（打出来的 APK 是 arm64 单包，压缩后为 dist\LocTrans-1.2.0-release.zip）
 flutter build apk --release --target-platform android-arm64
 ```
 
@@ -187,6 +194,7 @@ lib/
 │   ├── chat_controller.dart, translate_controller.dart
 │   ├── page_navigation.dart, languages.dart, settings_controller.dart
 │   ├── app_language.dart  # 界面语言清单与 Locale 映射
+│   ├── load_mode.dart     # 自动 / 显卡 / CPU 三档加载方式
 ├── l10n/                  # app_*.arb 词条与生成的 AppLocalizations
 ├── pages/                 # 翻译页、对话页、设置页
 ├── widgets/               # 语言菜单、模型状态条等通用组件
@@ -199,7 +207,7 @@ lib/
 
 - 首次使用必须联网下载模型（在设置页选择）；之后除主动重新下载外完全离线。
 - 翻译提示词限定「只输出译文」，单次输出上限 1536 tokens，超长文本可能被截断（界面会提示）。
-- 显存很小的显卡也能用：加载前会先按可用显存决定放多少层到显卡，实在分配不下就自动改用 CPU 运行。
+- 显存很小的显卡也能用：加载前按可用显存决定放多少层到显卡，若仍分配失败会改用 CPU 运行并标注当前在 CPU 上跑——自动与显卡两档都是如此，选显卡也不会让应用无法使用。
 - Qwen3.5-0.8B 追求体积与速度；2B 那一档（Qwen3.5-2B、MiniCPM5-2B、Gemma 4 E2B）能力更强，但更占内存、下载更久。它们都适合短到中等长度的文本，不适合长文档。Hy-MT3-1.8B 是翻译专用模型：翻译很稳，闲聊不行。
 - 翻译与对话共用一个模型实例，同一时间只跑一个生成任务；切换模型会先释放旧模型占用的内存。
 

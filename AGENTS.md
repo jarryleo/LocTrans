@@ -19,7 +19,10 @@ for intended UX, written in Chinese).
   APK and the two zips) are written to `dist\`, which is git-ignored — build products never
   get committed. The published APK is built with `--target-platform android-arm64`: the
   universal build is ~148 MB and packs 32-bit `armeabi-v7a` stubs without llama.cpp libs,
-  so it installs on armv7 devices it cannot actually run on.
+  so it installs on armv7 devices it cannot actually run on. A `kernel_blob.bin` left in
+  `build/flutter_assets` by an earlier debug run is copied into every release bundle and
+  adds ~16 MB to the installer, so the `.iss` excludes it; a suspiciously large installer
+  usually means that file is back.
 - Android builds pin **Gradle 9.5.0 / AGP 9.3.1 / KGP 2.4.20** (the Flutter 3.50.1
   template set), with Java 17, `compileSdk`/`targetSdk` 36, `minSdk` 24. AGP 9.3.1 requires
   Gradle >= 9.5.0, so don't lower only one of them — a matching pair is Gradle 9.5.0 + AGP 9.3.1
