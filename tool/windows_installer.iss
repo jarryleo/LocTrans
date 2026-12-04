@@ -4,7 +4,7 @@
 ; 产物: dist\LocTrans-Setup-<version>-x64.exe
 
 #define MyAppName "LocTrans"
-#define MyAppVersion "1.2.0"
+#define MyAppVersion "1.2.1"
 #define MyAppPublisher "cn.leo"
 #define MyAppExeName "loctrans.exe"
 #define BuildDir "..\build\windows\x64\runner\Release"
