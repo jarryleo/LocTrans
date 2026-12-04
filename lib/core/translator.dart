@@ -38,7 +38,11 @@ Script detectScript(String text) {
 
 /// The language a translation should be written in.
 class TranslationTarget {
-  const TranslationTarget(this.language, {this.script = Script.other, this.autoSwitched = false});
+  const TranslationTarget(
+    this.language, {
+    this.script = Script.other,
+    this.autoSwitched = false,
+  });
 
   final TargetLanguage language;
 
@@ -57,7 +61,11 @@ class TranslationTarget {
 TranslationTarget resolveTarget(String text, TargetLanguage selected) {
   final script = detectScript(text);
   if (script == Script.han && selected == TargetLanguage.chinese) {
-    return TranslationTarget(TargetLanguage.english, script: script, autoSwitched: true);
+    return TranslationTarget(
+      TargetLanguage.english,
+      script: script,
+      autoSwitched: true,
+    );
   }
   return TranslationTarget(selected, script: script);
 }
@@ -72,14 +80,14 @@ const GenerationParams translationParams = GenerationParams(
   penalty: 1,
 );
 
-/// A dictionary entry says more than a translation but is still capped, so the
-/// token budget stays close to a sentence translation's.
+/// A short, deterministic budget keeps a small model from padding an entry or
+/// repeating its last block. Four senses with examples fit comfortably here.
 const GenerationParams wordEntryParams = GenerationParams(
-  maxTokens: 1536,
-  temp: 0.3,
+  maxTokens: 512,
+  temp: 0.1,
   topP: 0.9,
   topK: 40,
-  penalty: 1,
+  penalty: 1.05,
 );
 
 /// Letters accepted inside a word, for the scripts the app translates.
@@ -117,10 +125,14 @@ bool looksLikeWord(String text) {
 }
 
 /// The messages sent for a translation of [text] into [target].
-List<LlamaChatMessage> translationMessages(String text, TargetLanguage target) => [
+List<LlamaChatMessage> translationMessages(
+  String text,
+  TargetLanguage target,
+) => [
   LlamaChatMessage.fromText(
     role: LlamaChatRole.system,
-    text: "You are a professional translator. Translate the user's text into "
+    text:
+        "You are a professional translator. Translate the user's text into "
         '${target.promptName}. Output only the translation: no explanations, no '
         'notes, no quotes and no extra text. Preserve the original formatting '
         'and line breaks.',
@@ -348,9 +360,9 @@ v.
 ///
 /// The word's own language cannot be known here, so English stands in for it;
 /// what matters is that the 译： lines are in the target, not in Chinese. The
-/// English target is the exception: its sample is French, because a sample whose
-/// 例： and 译： lines are both English teaches nothing about which is which, and
-/// the model then wrote the 译： line in Chinese.
+/// English target is the exception: its sample is French, because an all-English
+/// sample made the model write the 译： line in Chinese. Its accurate noun and
+/// adjective blocks keep the two-block layout without teaching a false verb.
 const Map<TargetLanguage, WordEntryExample> _fromOther = {
   TargetLanguage.chinese: WordEntryExample(
     word: 'book',
@@ -368,19 +380,19 @@ v.
 译：我们订了一张两人的桌子。''',
   ),
   TargetLanguage.english: WordEntryExample(
-    word: 'livre',
+    word: 'ferme',
     entry: '''
-livre /livʁ/
+ferme /fɛʁm/
 
 n.
-1. book；volume
-例：Elle lit un livre dans le train.
-译：She is reading a book on the train.
+1. farm
+例：Elle travaille dans une ferme.
+译：She works on a farm.
 
-v.
-2. to book；to reserve
-例：Nous avons réservé une table pour deux.
-译：We booked a table for two.''',
+adj.
+2. firm; steady
+例：Il garde une voix ferme.
+译：He keeps a steady voice.''',
   ),
   TargetLanguage.japanese: WordEntryExample(
     word: 'book',
@@ -566,38 +578,53 @@ v.
 
 /// The sample that matches both the word and the target, so the entry's
 /// language and the example sentence's language are shown, not described.
-WordEntryExample wordEntryExample(TargetLanguage target, {bool chineseSource = false}) {
+WordEntryExample wordEntryExample(
+  TargetLanguage target, {
+  bool chineseSource = false,
+}) {
   if (chineseSource) {
     return _fromChinese[target] ?? _fromChinese[TargetLanguage.english]!;
   }
-  return _fromOther[target] ?? _fromChinese[target] ?? _fromChinese[TargetLanguage.english]!;
+  return _fromOther[target] ??
+      _fromChinese[target] ??
+      _fromChinese[TargetLanguage.english]!;
 }
 
 /// The system prompt for a dictionary entry of one word in [target].
 ///
 /// The layout it asks for is what `parseDictionaryEntry` reads back, so a
 /// change here has to be mirrored there.
-String wordEntryPrompt(TargetLanguage target) {
+String wordEntryPrompt(TargetLanguage target, {Script source = Script.other}) {
   final language = target.promptName;
-  return 'You are a dictionary entry writer. The user sends one word. Answer '
-      'with one entry for that word and nothing else: no greeting, no '
-      'explanation.\n'
+  final pronunciation = switch (source) {
+    Script.han => 'pinyin with tone marks in slashes',
+    Script.kana => 'romaji in slashes',
+    Script.hangul => 'Revised Romanization in slashes',
+    Script.other => 'IPA in slashes',
+  };
+  return 'You write concise dictionary entries. Return only an entry for the '
+      'user\'s word. Follow the worked example\'s layout, but never reuse its '
+      'content.\n'
       '\n'
-      'Write the meanings and the 译： lines in $language, and never in Chinese '
-      'unless $language is Chinese. The labels 例： and 译： stay exactly as they '
-      'are.\n'
+      'Line 1 starts with the complete headword exactly as supplied, then '
+      '$pronunciation. Never abbreviate, translate or replace the headword. '
+      'Use one part of speech unless a second is also common and important for '
+      'this exact headword; never add one just to match the example. Use at '
+      'most two parts of speech and one or two common senses per part. Never '
+      'invent a part of speech or sense. Put each part-of-speech abbreviation '
+      '(n., v., adj., etc.) alone on a line.\n'
       '\n'
-      'Use the example\'s layout: the word exactly as the user sent it, then its '
-      'pronunciation on line 1; one '
-      'block per part of speech with its abbreviation alone on a line; meanings '
-      'numbered 1., 2., 3. … through the whole entry; under every meaning a '
-      '例： line in the word\'s own language and a 译： line in $language.\n'
+      'Number senses continuously from 1. through the whole entry. Immediately '
+      'after every sense, write exactly one 例： line and one 译： line. The 例： '
+      'sentence must be in the headword\'s language and use the headword, or '
+      'its normal inflection, with that same sense and part of speech. Write '
+      'every sense and every 译： '
+      'sentence in $language only, never in Chinese unless $language is '
+      'Chinese.\n'
       '\n'
-      'Only the parts of speech the word really has, two or three meanings per '
-      'block when it has them, one blank line between blocks, no markdown, no '
-      'quotes, under 300 words. The pronunciation is IPA in slashes, pinyin '
-      'with tone marks, romaji or the usual romanization. The example is only a '
-      'shape: describe the user\'s word, not the example\'s word.';
+      'Separate parts of speech with one blank line. Use no markdown, quotes, '
+      'notes or extra labels. Stop immediately after the last 译： line. Do not '
+      'repeat a block or add an empty 例： or 译： label.';
 }
 
 /// The messages sent for a dictionary entry of [word] in [target].
@@ -605,11 +632,18 @@ String wordEntryPrompt(TargetLanguage target) {
 /// The example is a user turn and the entry it produced, so the model finishes
 /// the pattern instead of reading a description of it.
 List<LlamaChatMessage> wordEntryMessages(String word, TargetLanguage target) {
-  final example = wordEntryExample(target, chineseSource: detectScript(word) == Script.han);
+  final source = detectScript(word);
+  final example = wordEntryExample(target, chineseSource: source == Script.han);
   return [
-    LlamaChatMessage.fromText(role: LlamaChatRole.system, text: wordEntryPrompt(target)),
+    LlamaChatMessage.fromText(
+      role: LlamaChatRole.system,
+      text: wordEntryPrompt(target, source: source),
+    ),
     LlamaChatMessage.fromText(role: LlamaChatRole.user, text: example.word),
-    LlamaChatMessage.fromText(role: LlamaChatRole.assistant, text: example.entry),
+    LlamaChatMessage.fromText(
+      role: LlamaChatRole.assistant,
+      text: example.entry,
+    ),
     LlamaChatMessage.fromText(role: LlamaChatRole.user, text: word),
   ];
 }

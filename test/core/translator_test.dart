@@ -45,8 +45,14 @@ void main() {
     });
 
     test('still translates Japanese and Korean into Chinese', () {
-      expect(resolveTarget('今日は', TargetLanguage.chinese).language, TargetLanguage.chinese);
-      expect(resolveTarget('안녕', TargetLanguage.chinese).language, TargetLanguage.chinese);
+      expect(
+        resolveTarget('今日は', TargetLanguage.chinese).language,
+        TargetLanguage.chinese,
+      );
+      expect(
+        resolveTarget('안녕', TargetLanguage.chinese).language,
+        TargetLanguage.chinese,
+      );
     });
   });
 
@@ -95,7 +101,10 @@ void main() {
     test('follows the direction with the example it shows', () {
       expect(wordEntryExample(TargetLanguage.chinese).word, 'book');
       expect(wordEntryExample(TargetLanguage.chinese).entry, contains('书；书籍'));
-      expect(wordEntryExample(TargetLanguage.english, chineseSource: true).word, '书');
+      expect(
+        wordEntryExample(TargetLanguage.english, chineseSource: true).word,
+        '书',
+      );
       expect(
         wordEntryExample(TargetLanguage.english, chineseSource: true).entry,
         contains('book; volume'),
@@ -104,9 +113,10 @@ void main() {
       // differ in language, which is what keeps the answer from coming back
       // Chinese.
       final other = wordEntryExample(TargetLanguage.english);
-      expect(other.word, 'livre');
-      expect(other.entry, contains('例：Elle lit un livre dans le train.'));
-      expect(other.entry, contains('译：She is reading a book on the train.'));
+      expect(other.word, 'ferme');
+      expect(other.entry, contains('例：Elle travaille dans une ferme.'));
+      expect(other.entry, contains('译：She works on a farm.'));
+      expect(other.entry, isNot(contains('to book')));
     });
 
     test('writes every example in the language it asks the answer in', () {
@@ -114,22 +124,49 @@ void main() {
       // Chinese, so each target's sample has to be its own.
       expect(wordEntryExample(TargetLanguage.japanese).entry, contains('本；書物'));
       expect(wordEntryExample(TargetLanguage.korean).entry, contains('책；서적'));
-      expect(wordEntryExample(TargetLanguage.french).entry, contains('livre；ouvrage'));
-      expect(wordEntryExample(TargetLanguage.german).entry, contains('Buch；Werk'));
-      expect(wordEntryExample(TargetLanguage.spanish).entry, contains('libro；obra'));
-      expect(wordEntryExample(TargetLanguage.italian).entry, contains('libro；opera'));
-      expect(wordEntryExample(TargetLanguage.russian).entry, contains('книга；издание'));
-      expect(wordEntryExample(TargetLanguage.vietnamese).entry, contains('sách；ấn phẩm'));
+      expect(
+        wordEntryExample(TargetLanguage.french).entry,
+        contains('livre；ouvrage'),
+      );
+      expect(
+        wordEntryExample(TargetLanguage.german).entry,
+        contains('Buch；Werk'),
+      );
+      expect(
+        wordEntryExample(TargetLanguage.spanish).entry,
+        contains('libro；obra'),
+      );
+      expect(
+        wordEntryExample(TargetLanguage.italian).entry,
+        contains('libro；opera'),
+      );
+      expect(
+        wordEntryExample(TargetLanguage.russian).entry,
+        contains('книга；издание'),
+      );
+      expect(
+        wordEntryExample(TargetLanguage.vietnamese).entry,
+        contains('sách；ấn phẩm'),
+      );
       // The Chinese target still gets Chinese glosses from an English word.
-      expect(wordEntryExample(TargetLanguage.chinese).entry, contains('1. 书；书籍'));
+      expect(
+        wordEntryExample(TargetLanguage.chinese).entry,
+        contains('1. 书；书籍'),
+      );
     });
 
     test('matches the sample to the word\'s own language', () {
-      final fromChinese = wordEntryExample(TargetLanguage.japanese, chineseSource: true);
+      final fromChinese = wordEntryExample(
+        TargetLanguage.japanese,
+        chineseSource: true,
+      );
       expect(fromChinese.word, '书');
       expect(fromChinese.entry, contains('例：她在火车上读了一本书。'));
 
-      final fromEnglish = wordEntryExample(TargetLanguage.japanese, chineseSource: false);
+      final fromEnglish = wordEntryExample(
+        TargetLanguage.japanese,
+        chineseSource: false,
+      );
       expect(fromEnglish.word, 'book');
       expect(fromEnglish.entry, contains('例：She read a book on the train.'));
     });
@@ -138,16 +175,37 @@ void main() {
       final prompt = wordEntryPrompt(TargetLanguage.japanese);
       expect(prompt, contains('Japanese'));
       expect(prompt, contains('例：'));
+      expect(prompt, contains('译：'));
       expect(prompt, contains('IPA'));
-      expect(prompt, contains('pinyin'));
     });
 
-    test('asks for pronunciation and parts of speech', () {
-      final prompt = wordEntryPrompt(TargetLanguage.chinese);
-      expect(prompt, contains('pronunciation'));
-      expect(prompt, contains('part of speech'));
-      expect(prompt, contains('meanings numbered'));
+    test('chooses a pronunciation scheme from the source script', () {
+      expect(
+        wordEntryPrompt(TargetLanguage.english, source: Script.han),
+        contains('pinyin with tone marks'),
+      );
+      expect(
+        wordEntryPrompt(TargetLanguage.chinese, source: Script.kana),
+        contains('romaji'),
+      );
+      expect(
+        wordEntryPrompt(TargetLanguage.chinese, source: Script.hangul),
+        contains('Revised Romanization'),
+      );
     });
+
+    test(
+      'bounds the entry and asks for matching examples and clean stopping',
+      () {
+        final prompt = wordEntryPrompt(TargetLanguage.chinese);
+        expect(prompt, contains('part of speech'));
+        expect(prompt, contains('at most two parts of speech'));
+        expect(prompt, contains('one or two common senses'));
+        expect(prompt, contains('Number senses continuously'));
+        expect(prompt, contains('same sense and part of speech'));
+        expect(prompt, contains('Stop immediately after the last 译： line'));
+      },
+    );
   });
 
   group('translationMessages', () {
@@ -162,7 +220,10 @@ void main() {
     });
 
     test('asks for nothing but the translation', () {
-      final prompt = translationMessages('Hi', TargetLanguage.english).first.content;
+      final prompt = translationMessages(
+        'Hi',
+        TargetLanguage.english,
+      ).first.content;
       expect(prompt, contains('Output only the translation'));
     });
   });

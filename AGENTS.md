@@ -114,9 +114,10 @@ default `flutter`/`dart` on the upgraded 3.50.1 install.
   `Text` in a page.
 - **A single word gets a dictionary entry, not a sentence translation.** `translator.looksLikeWord`
   decides (one run of letters, no digits or punctuation, up to 4 Han characters / 24 letters),
-  `wordEntryMessages` asks for a fixed layout — `word /pron/`, then one `n.`/`v.` block per part of
-  speech, numbered meanings (two or three per block), and a `例：`/`译：` pair
-  under each — and `widgets/dictionary_text.dart` parses that layout back into rows. The prompt layout
+  `wordEntryMessages` asks for a fixed layout — `word /pron/`, then normally one and at most two
+  part-of-speech blocks, one or two common senses per block numbered continuously, and a
+  `例：`/`译：` pair under each — and `widgets/dictionary_text.dart` parses that layout back into
+  rows. Source script selects pinyin, romaji, Revised Romanization or IPA. The prompt layout
   and `parseDictionaryEntry` are a pair: change one and the other. The messages carry a worked
   example turn (`wordEntryExample`) before the user's word on purpose: the 0.8B default ignores the
   layout when it is only described, and follows it when it can finish an example, so keep the sample
