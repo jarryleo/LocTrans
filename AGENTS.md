@@ -11,6 +11,7 @@ for intended UX, written in Chinese).
 ## Commands
 
 - `flutter pub get` — install deps.
+- `flutter gen-l10n` — regenerate `lib/l10n/app_localizations*.dart` after editing an ARB.
 - `flutter analyze` — static analysis + lint (uses `flutter_lints` via `analysis_options.yaml`).
 - `flutter test` — run tests (uses fakes in `test/support/fakes.dart`; no real model needed).
 - `flutter run` / `flutter build <platform>` — run/build.
@@ -48,6 +49,8 @@ default `flutter`/`dart` on the upgraded 3.50.1 install.
   - `chat_controller.dart`, `translate_controller.dart` — page-facing controllers over `ModelService`.
   - `page_navigation.dart` — which shell page is shown, so a page can send the user to settings.
   - `languages.dart` — `TargetLanguage` enum (name = persisted key, `promptName` = English prompt word).
+  - `app_language.dart` — `AppLanguage`, the interface languages the ARB files cover, plus their locales.
+- `lib/l10n/` — ARB files (`app_en.arb` is the template) and the generated `AppLocalizations`.
 - `lib/pages/` — the screens (translate, chat, settings) + `lib/widgets/` — reusable widgets.
 - `lib/theme.dart` — single `AppTheme` with `light`/`dark` `ThemeData` (Material 3).
 
@@ -97,10 +100,19 @@ default `flutter`/`dart` on the upgraded 3.50.1 install.
   example turn (`wordEntryExample`) before the user's word on purpose: the 0.8B default ignores the
   layout when it is only described, and follows it when it can finish an example, so keep the sample
   and keep its directions matched to the target. A reply that does not parse falls back to plain
-  `StreamingText`, and the
-  result card labels a word request `释义` instead of `译文`.
-- **UI strings are hardcoded Chinese literals** inside the widgets/controllers — there is no
-  `.arb`/`intl` localization layer. Match the surrounding style when adding text.
+  `StreamingText`, and the result card labels a word request with the dictionary label
+  (`resultDefinition`) instead of the translation label (`resultTranslation`).
+- **UI strings come from `lib/l10n/*.arb` through the generated `AppLocalizations`.** Add a key to
+  the template `app_en.arb` (with placeholder metadata) and translate it in every other ARB, then
+  run `flutter gen-l10n` (or `flutter pub get`). The generated `lib/l10n/app_localizations*.dart`
+  files are checked in and must not be edited by hand. Settings offers `AppLanguage`, persisted as
+  `appLanguage` (`system` follows the device, which is the default). `resolveAppLocale` in
+  `core/app_language.dart` sends `zh_TW`/`zh_HK`/`zh_MO` to `zh_Hant`, and a device language the
+  app does not cover to English — not to the first generated locale, which is Arabic.
+  Language names in `TargetLanguage.label` and `AppLanguage.nativeName` are autonyms, so they are
+  not translated.
+- **`ModelSpec.summary` is a Chinese fallback only.** Settings shows the `modelSummary…` ARB entry
+  matched by model id (`_modelSummaryFor`), so a new catalogue model needs those keys too.
 - **Tests use `test/support/fakes.dart`** (`FakeEngine`, `FakeDownloadManager`, `testSpec`) instead
   of the real engine; add fake behavior there for new states rather than reaching for the runtime.
   A cached entry only matches the source whose `cacheKey` it was made for, as the real store does.
@@ -117,6 +129,8 @@ default `flutter`/`dart` on the upgraded 3.50.1 install.
   is deprecated after 3.47 in favor of `package:material_ui/material_ui.dart`. These are non-blocking;
   no error/warning should remain after edits.
 - `flutter test` passes. Keep it green: the suite covers the settings download flow, model
-  switching, the theme switch, the model catalogue's completeness (`test/core/model_spec_test.dart`),
-  the chat composer's text alignment and the dictionary entry's prompt and parser
-  (`test/widgets/dictionary_text_test.dart`).
+  switching, the theme switch, the interface language switch (`test/core/app_language_test.dart`),
+  a layout pass over every supported language, the model catalogue's completeness
+  (`test/core/model_spec_test.dart`), the chat composer's text alignment and the dictionary entry's
+  prompt and parser (`test/widgets/dictionary_text_test.dart`). Widget tests pin
+  `appLanguage: 'zh'` in `SharedPreferences` because the test binding's device language is English.

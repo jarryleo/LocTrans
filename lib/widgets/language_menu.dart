@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/languages.dart';
+import '../l10n/app_localizations.dart';
 
 /// A pill that shows the target language and lists the others to pick from.
 class LanguageMenu extends StatelessWidget {
@@ -13,6 +14,7 @@ class LanguageMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
     return SizedBox(
       height: 48,
       child: Material(
@@ -22,7 +24,7 @@ class LanguageMenu extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: PopupMenuButton<TargetLanguage>(
-          tooltip: '选择目标语言',
+          tooltip: l10n.languageMenuTooltip,
           position: PopupMenuPosition.over,
           onSelected: onChanged,
           itemBuilder: (context) => [

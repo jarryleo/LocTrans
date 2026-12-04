@@ -262,7 +262,8 @@ void main() {
       await job;
 
       expect(chat.messages.last.failed, isTrue);
-      expect(chat.messages.last.text, '模型没有返回内容');
+      expect(chat.messages.last.failure, ChatFailure.emptyReply);
+      expect(chat.messages.last.text, isEmpty);
     });
 
     test('stopping before any text drops the turn, question included', () async {
@@ -302,7 +303,7 @@ void main() {
       await model.init();
       await chat.send('你好');
       expect(chat.messages.last.failed, isTrue);
-      expect(chat.messages.last.text, '模型未就绪');
+      expect(chat.messages.last.failure, ChatFailure.modelNotReady);
 
       await downloaded();
       final job = chat.send('再见');

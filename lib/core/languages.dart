@@ -1,23 +1,24 @@
 /// A language the translation can target.
 enum TargetLanguage {
   chinese('中文', 'Simplified Chinese'),
-  english('英语', 'English'),
-  japanese('日语', 'Japanese'),
-  korean('韩语', 'Korean'),
-  french('法语', 'French'),
-  german('德语', 'German'),
-  spanish('西班牙语', 'Spanish'),
-  portuguese('葡萄牙语', 'Portuguese'),
-  italian('意大利语', 'Italian'),
-  russian('俄语', 'Russian'),
-  arabic('阿拉伯语', 'Arabic'),
-  thai('泰语', 'Thai'),
-  vietnamese('越南语', 'Vietnamese'),
-  indonesian('印尼语', 'Indonesian');
+  english('English', 'English'),
+  japanese('日本語', 'Japanese'),
+  korean('한국어', 'Korean'),
+  french('Français', 'French'),
+  german('Deutsch', 'German'),
+  spanish('Español', 'Spanish'),
+  portuguese('Português', 'Portuguese'),
+  italian('Italiano', 'Italian'),
+  russian('Русский', 'Russian'),
+  arabic('العربية', 'Arabic'),
+  thai('ไทย', 'Thai'),
+  vietnamese('Tiếng Việt', 'Vietnamese'),
+  indonesian('Bahasa Indonesia', 'Indonesian');
 
   const TargetLanguage(this.label, this.promptName);
 
-  /// Name shown in the language menu.
+  /// Name shown in the language menu, written in the language itself so the
+  /// menu stays readable whatever the interface language is.
   final String label;
 
   /// Name used in the prompt. The model follows English names most reliably.

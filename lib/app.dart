@@ -3,7 +3,9 @@ import 'dart:ui' show AppExitResponse;
 import 'package:flutter/material.dart';
 
 import 'app_services.dart';
+import 'core/app_language.dart';
 import 'core/page_navigation.dart';
+import 'l10n/app_localizations.dart';
 import 'pages/chat_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/translate_page.dart';
@@ -47,6 +49,12 @@ class _LocTransAppState extends State<LocTransApp> {
       builder: (context, _) => MaterialApp(
         title: 'LocTrans',
         debugShowCheckedModeBanner: false,
+        // A null locale follows the device; the generated list decides which
+        // language each device setting resolves to.
+        locale: widget.services.settings.locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localeListResolutionCallback: resolveAppLocale,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: widget.services.settings.themeMode,
@@ -85,6 +93,7 @@ class _HomeShellState extends State<HomeShell> {
   Widget _buildShell(BuildContext context, PageNavigation pages) {
     final wide = MediaQuery.sizeOf(context).width >= HomeShell.railBreakpoint;
     final services = widget.services;
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: const _Brand()),
       body: Row(
@@ -95,20 +104,20 @@ class _HomeShellState extends State<HomeShell> {
               onDestinationSelected: pages.show,
               labelType: NavigationRailLabelType.all,
               leading: const SizedBox(height: 8),
-              destinations: const [
+              destinations: [
                 NavigationRailDestination(
-                  icon: Icon(Icons.translate_rounded),
-                  label: Text('翻译'),
+                  icon: const Icon(Icons.translate_rounded),
+                  label: Text(l10n.navTranslate),
                 ),
                 NavigationRailDestination(
-                  icon: Icon(Icons.chat_bubble_outline_rounded),
-                  selectedIcon: Icon(Icons.chat_bubble_rounded),
-                  label: Text('对话'),
+                  icon: const Icon(Icons.chat_bubble_outline_rounded),
+                  selectedIcon: const Icon(Icons.chat_bubble_rounded),
+                  label: Text(l10n.navChat),
                 ),
                 NavigationRailDestination(
-                  icon: Icon(Icons.settings_outlined),
-                  selectedIcon: Icon(Icons.settings_rounded),
-                  label: Text('设置'),
+                  icon: const Icon(Icons.settings_outlined),
+                  selectedIcon: const Icon(Icons.settings_rounded),
+                  label: Text(l10n.navSettings),
                 ),
               ],
             ),
@@ -133,20 +142,20 @@ class _HomeShellState extends State<HomeShell> {
           : NavigationBar(
               selectedIndex: pages.page,
               onDestinationSelected: pages.show,
-              destinations: const [
+              destinations: [
                 NavigationDestination(
-                  icon: Icon(Icons.translate_rounded),
-                  label: '翻译',
+                  icon: const Icon(Icons.translate_rounded),
+                  label: l10n.navTranslate,
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.chat_bubble_outline_rounded),
-                  selectedIcon: Icon(Icons.chat_bubble_rounded),
-                  label: '对话',
+                  icon: const Icon(Icons.chat_bubble_outline_rounded),
+                  selectedIcon: const Icon(Icons.chat_bubble_rounded),
+                  label: l10n.navChat,
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.settings_outlined),
-                  selectedIcon: Icon(Icons.settings_rounded),
-                  label: '设置',
+                  icon: const Icon(Icons.settings_outlined),
+                  selectedIcon: const Icon(Icons.settings_rounded),
+                  label: l10n.navSettings,
                 ),
               ],
             ),

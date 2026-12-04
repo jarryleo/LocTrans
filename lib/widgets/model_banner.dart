@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/format.dart';
 import '../core/model_service.dart';
+import '../l10n/app_localizations.dart';
 
 /// Tells the user what the model is doing whenever that needs their attention:
 /// a download to start, cancel or retry, or a load to wait for.
@@ -47,6 +48,7 @@ class _Banner extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final l10n = AppLocalizations.of(context);
     final phase = model.phase;
     final failed = phase == ModelPhase.failed;
     final accent = failed ? scheme.error : scheme.primary;
@@ -59,37 +61,39 @@ class _Banner extends StatelessWidget {
     switch (phase) {
       case ModelPhase.checking:
         badge = const _Ring();
-        title = '正在检查本地模型…';
+        title = l10n.bannerChecking;
         subtitle = null;
         progress = null;
         trailing = const [];
       case ModelPhase.missing:
         badge = _BadgeIcon(Icons.cloud_download_outlined, accent);
-        title = '还没有可用的模型';
-        subtitle =
-            '${model.displayName} · 约 ${formatBytes(model.model.sizeBytes)}，到设置页选择并下载';
+        title = l10n.bannerNoModel;
+        subtitle = l10n.bannerNoModelDetail(
+          model.displayName,
+          formatBytes(model.model.sizeBytes),
+        );
         progress = null;
         trailing = [
           FilledButton.icon(
             onPressed: onManage,
             icon: const Icon(Icons.tune_rounded, size: 18),
-            label: const Text('去设置'),
+            label: Text(l10n.actionOpenSettings),
           ),
         ];
       case ModelPhase.downloading:
         badge = _Ring(value: model.downloadProgress);
-        title = model.isVerifying ? '正在校验模型…' : '正在下载模型';
-        subtitle = _downloadDetail();
+        title = model.isVerifying ? l10n.bannerVerifying : l10n.bannerDownloading;
+        subtitle = _downloadDetail(l10n);
         progress = ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: LinearProgressIndicator(value: model.downloadProgress, minHeight: 6),
         );
         trailing = [
-          TextButton(onPressed: model.cancelDownload, child: const Text('取消')),
+          TextButton(onPressed: model.cancelDownload, child: Text(l10n.actionCancel)),
         ];
       case ModelPhase.loading:
         badge = const _Ring();
-        title = '正在加载模型到内存…';
+        title = l10n.bannerLoading;
         subtitle = null;
         progress = const ClipRRect(
           borderRadius: BorderRadius.all(Radius.circular(8)),
@@ -98,13 +102,13 @@ class _Banner extends StatelessWidget {
         trailing = const [];
       case ModelPhase.failed:
         badge = _BadgeIcon(Icons.error_outline_rounded, accent);
-        title = model.hasModel ? '模型加载失败' : '模型下载失败';
+        title = model.hasModel ? l10n.bannerLoadFailed : l10n.bannerDownloadFailed;
         subtitle = model.errorMessage;
         progress = null;
         trailing = [
-          FilledButton(onPressed: model.retry, child: const Text('重试')),
+          FilledButton(onPressed: model.retry, child: Text(l10n.actionRetry)),
           if (model.hasModel)
-            TextButton(onPressed: model.redownload, child: const Text('重新下载')),
+            TextButton(onPressed: model.redownload, child: Text(l10n.actionRedownload)),
         ];
       case ModelPhase.available:
       case ModelPhase.ready:
@@ -160,7 +164,7 @@ class _Banner extends StatelessWidget {
     );
   }
 
-  String? _downloadDetail() {
+  String? _downloadDetail(AppLocalizations l10n) {
     if (model.isVerifying) return null;
     final total = model.totalBytes;
     final received = formatBytes(model.receivedBytes);
@@ -170,10 +174,22 @@ class _Banner extends StatelessWidget {
       parts.add(formatSpeed(speed));
       final remaining = model.remaining;
       if (remaining != null && !remaining.isNegative) {
-        parts.add('剩余 ${formatRemaining(remaining)}');
+        parts.add(l10n.downloadRemaining(_remainingText(l10n, remaining)));
       }
     }
     return parts.join(' · ');
+  }
+
+  /// Says how long is left in the interface language, without seconds when
+  /// they are zero.
+  static String _remainingText(AppLocalizations l10n, Duration remaining) {
+    final seconds = remaining.inSeconds;
+    if (seconds < 60) return l10n.durationSeconds(seconds);
+    final minutes = seconds ~/ 60;
+    final rest = seconds % 60;
+    return rest == 0
+        ? l10n.durationMinutes(minutes)
+        : l10n.durationMinutesSeconds(minutes, rest);
   }
 }
 

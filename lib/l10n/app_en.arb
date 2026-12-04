@@ -1,0 +1,194 @@
+{
+  "@@locale": "en",
+
+  "navTranslate": "Translate",
+  "navChat": "Chat",
+  "navSettings": "Settings",
+  "startupFailedTitle": "LocTrans could not start",
+
+  "actionCancel": "Cancel",
+  "actionDelete": "Delete",
+  "actionRetry": "Retry",
+  "actionRedownload": "Download again",
+  "actionDownload": "Download",
+  "actionSwitch": "Switch",
+  "actionCopy": "Copy",
+  "actionCopied": "Copied",
+  "actionPaste": "Paste",
+  "actionClear": "Clear",
+  "actionStop": "Stop",
+  "actionSend": "Send",
+  "actionReleaseMemory": "Free memory",
+  "actionOpenSettings": "Open settings",
+  "actionNewChat": "New chat",
+
+  "settingsTitle": "Settings",
+  "settingsAppearance": "Appearance",
+  "settingsAppearanceSubtitle": "Choose the interface colours. Changes apply immediately.",
+  "themeFollowSystem": "System",
+  "themeFollowSystemSubtitle": "Match the system's light or dark setting",
+  "themeLight": "Light",
+  "themeLightSubtitle": "Always use the light interface",
+  "themeDark": "Dark",
+  "themeDarkSubtitle": "Always use the dark interface",
+  "settingsLanguage": "Language",
+  "settingsLanguageSubtitle": "Interface language. Changes apply immediately.",
+  "languageSystem": "System language",
+  "languageSystemSubtitle": "Follow the language set on this device",
+  "settingsModels": "Local models",
+  "settingsNoModels": "No model downloaded yet. Pick one and download it.",
+  "settingsModelsInstalled": "Models on disk: {count} · {size}",
+  "@settingsModelsInstalled": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "size": { "type": "String" }
+    }
+  },
+  "settingsModelsNote": "Switching models releases the memory the current one holds, and the new one loads on the next translation or chat. Model files stay on this device and work offline once downloaded.",
+  "removeModelTitle": "Delete the model file?",
+  "removeModelBody": "This deletes the {name} model file ({size}). It downloads again when you need it.",
+  "@removeModelBody": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "size": { "type": "String" }
+    }
+  },
+  "removeModelDone": "Deleted the {name} model file",
+  "@removeModelDone": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "switchModelBusy": "A reply is being generated. Try switching models later.",
+  "modelInUse": "In use",
+  "modelApproxSize": "About {size}",
+  "@modelApproxSize": {
+    "placeholders": {
+      "size": { "type": "String" }
+    }
+  },
+  "removeModelTooltip": "Delete the downloaded model file",
+
+  "stateChecking": "Checking local files…",
+  "stateMissing": "Not downloaded",
+  "stateVerifying": "Verifying the file…",
+  "stateDownloading": "Downloading · {detail}",
+  "@stateDownloading": {
+    "placeholders": {
+      "detail": { "type": "String" }
+    }
+  },
+  "stateLoading": "Loading into memory…",
+  "stateAvailable": "Downloaded; loads on first use",
+  "stateReady": "Loaded into memory",
+  "stateReadyCpu": "Loaded into memory · Graphics memory is short, running on the CPU",
+  "stateLoadFailed": "The model could not be loaded",
+  "stateDownloadFailed": "The model could not be downloaded",
+  "stateErrorDetail": "{prefix}: {error}",
+  "@stateErrorDetail": {
+    "placeholders": {
+      "prefix": { "type": "String" },
+      "error": { "type": "String" }
+    }
+  },
+  "stateUnknownError": "Unknown error",
+
+  "bannerChecking": "Checking for a local model…",
+  "bannerNoModel": "No usable model yet",
+  "bannerNoModelDetail": "{name} · about {size}. Pick one and download it in settings.",
+  "@bannerNoModelDetail": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "size": { "type": "String" }
+    }
+  },
+  "bannerVerifying": "Verifying the model…",
+  "bannerDownloading": "Downloading the model",
+  "bannerLoading": "Loading the model into memory…",
+  "bannerLoadFailed": "The model could not be loaded",
+  "bannerDownloadFailed": "The model could not be downloaded",
+  "downloadRemaining": "{time} left",
+  "@downloadRemaining": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+
+  "durationSeconds": "{seconds}s",
+  "@durationSeconds": {
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "durationMinutes": "{minutes} min",
+  "@durationMinutes": {
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "durationMinutesSeconds": "{minutes} min {seconds}s",
+  "@durationMinutesSeconds": {
+    "placeholders": {
+      "minutes": { "type": "int" },
+      "seconds": { "type": "int" }
+    }
+  },
+
+  "translateSourceLabel": "Source",
+  "translateInputHint": "Text to translate…",
+  "translateAction": "Translate",
+  "translatingLoading": "Loading the model…",
+  "resultTranslation": "Translation",
+  "resultDefinition": "Dictionary entry",
+  "resultEmpty": "The translation will appear here",
+  "translating": "Translating…",
+  "truncatedNotice": "The reply hit the length limit, so the translation may be incomplete",
+  "hintFirstLoad": "The model loads into memory for the first use. One moment…",
+  "hintAutoToEnglish": "Chinese detected: translating into English",
+  "hintAutoToEnglishWord": "Chinese detected: translating into English, with a dictionary entry",
+  "hintWordEntry": "One word detected: you'll get pronunciation, parts of speech and example pairs",
+  "hintChatBusy": "A reply is being generated on the chat page. One moment.",
+  "hintFirstTranslation": "The first translation loads the model, so it takes a little longer",
+  "modelLoaded": "{name} is in memory",
+  "@modelLoaded": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "modelLoadedCpu": "{name} is in memory (graphics memory is short, so it runs on the CPU)",
+  "@modelLoadedCpu": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "modelDownloaded": "{name} is downloaded; it loads when you translate",
+  "@modelDownloaded": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "languageMenuTooltip": "Choose the target language",
+
+  "chatTitle": "Chat",
+  "chatEmptyTitle": "Chat with the local model",
+  "chatEmptySubtitle": "The conversation stays on this device. No network needed.",
+  "chatInputHint": "Message the local model…",
+  "chatStopTooltip": "Stop generating",
+  "chatCopyTooltip": "Click to copy",
+  "chatSuggestion1": "Introduce yourself in one sentence",
+  "chatSuggestion2": "Explain machine learning in plain words",
+  "chatSuggestion3": "Recommend three science-fiction novels",
+  "chatSuggestion4": "Write a short poem about autumn",
+  "chatNotReady": "The model is not ready",
+  "chatEmptyReply": "The model returned nothing",
+
+  "dictionaryExample": "ex.",
+  "dictionaryTranslation": "tr.",
+
+  "modelSummaryQwen08b": "Smallest and quickest to download; enough for everyday short sentences.",
+  "modelSummaryMinicpm1b": "Stronger at this size; steadier on long sentences, context and conversation.",
+  "modelSummaryQwen2b": "Clearly better at writing than the 0.8B; more room for long text and multi-turn chat.",
+  "modelSummaryHymt": "Tencent Hunyuan's translation-only model, covering hundreds of languages with translations closer to the source; weaker at small talk.",
+  "modelSummaryMinicpm2b": "The strongest all-rounder in the 2B class: long context, complex questions and code.",
+  "modelSummaryGemma": "Strong multilingual ability with natural Chinese-English translation, but the largest and slowest to load."
+}

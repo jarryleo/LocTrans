@@ -33,7 +33,8 @@ More builds on the [Releases](https://github.com/jarryleo/LocTrans/releases) pag
 - **Automatic direction** — with Chinese selected as the target, Chinese input is translated into English; every other selection is honoured as-is.
 - **14 target languages** — Chinese, English, Japanese, Korean, French, German, Spanish, Portuguese, Italian, Russian, Arabic, Thai, Vietnamese, Indonesian.
 - **Chat page** — free-form conversation with the local model, streamed smoothly character by character, copyable, with a "New chat" action.
-- **Settings page** — pick and switch between models at any time, listed smallest first, download or delete model files, and choose the theme.
+- **Settings page** — pick and switch between models at any time, listed smallest first, download or delete model files, and choose the interface language and theme.
+- **11 interface languages** — English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch, Português, Русский and العربية, with right-to-left layout for Arabic. The app starts in the device language; settings can pin a different one or go back to following the device. Devices set to an uncovered language fall back to English.
 - **Lazy model lifecycle** — nothing is loaded at startup; the first request loads the selected model. Downloads show progress, speed and ETA, are verified against SHA-256, and can be released from memory when idle. Switching models releases the old one first.
 - **Material 3 UI** — light / dark / system theme, bottom navigation on narrow windows, a rail on wide ones.
 
@@ -129,7 +130,8 @@ On-device inference by [llamadart](https://pub.dev/packages/llamadart) and [llam
 - **自动判断方向**：目标语言选为中文时，输入中文自动翻成英文；其余情况严格按所选目标语言翻译。
 - **14 种目标语言**：中文、英语、日语、韩语、法语、德语、西班牙语、葡萄牙语、意大利语、俄语、阿拉伯语、泰语、越南语、印尼语。
 - **对话页**：和本地模型自由聊天，回复逐字平滑输出、可复制、可随时「新对话」。
-- **设置页**：随时选择、切换本地模型（按文件体积从小到大排列），下载或删除模型文件，并设置皮肤（浅色 / 深色 / 跟随系统）。
+- **设置页**：随时选择、切换本地模型（按文件体积从小到大排列），下载或删除模型文件，并设置界面语言与皮肤（浅色 / 深色 / 跟随系统）。
+- **11 种界面语言**：英语、简体中文、繁體中文、日语、韩语、西班牙语、法语、德语、葡萄牙语、俄语、阿拉伯语（阿拉伯语自动使用从右到左排版）。默认跟随系统设备语言，也可在设置里固定一种，或改回跟随系统；系统语言不在支持列表时回退到英语。
 - **模型懒加载**：启动时不占内存，第一次翻译或对话才加载所选的模型；下载时显示进度、速度与剩余时间，完成后校验 SHA-256，闲置时可手动「释放内存」；切换模型会先释放旧模型。
 - **Material 3 UI**：浅色 / 深色 / 跟随系统，窄屏底部导航、宽屏侧边导航。
 
@@ -184,6 +186,8 @@ lib/
 │   ├── translator.dart    # 语种判断、目标语言解析、提示词与清洗
 │   ├── chat_controller.dart, translate_controller.dart
 │   ├── page_navigation.dart, languages.dart, settings_controller.dart
+│   ├── app_language.dart  # 界面语言清单与 Locale 映射
+├── l10n/                  # app_*.arb 词条与生成的 AppLocalizations
 ├── pages/                 # 翻译页、对话页、设置页
 ├── widgets/               # 语言菜单、模型状态条等通用组件
 └── theme.dart             # Material 3 明暗主题

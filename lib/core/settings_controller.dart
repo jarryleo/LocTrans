@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'app_language.dart';
 import 'languages.dart';
 import 'model_spec.dart';
 
@@ -15,13 +16,22 @@ class SettingsController extends ChangeNotifier {
   static const _themeModeKey = 'themeMode';
   static const _targetLanguageKey = 'targetLanguage';
   static const _modelIdKey = 'modelId';
+  static const _appLanguageKey = 'appLanguage';
 
   ThemeMode _themeMode = ThemeMode.system;
   TargetLanguage _targetLanguage = TargetLanguage.chinese;
+  AppLanguage _appLanguage = AppLanguage.system;
   String _modelId = ModelCatalog.defaultModel.id;
 
   ThemeMode get themeMode => _themeMode;
   TargetLanguage get targetLanguage => _targetLanguage;
+
+  /// The language the interface is shown in, or [AppLanguage.system] to follow
+  /// the device.
+  AppLanguage get appLanguage => _appLanguage;
+
+  /// The locale for the interface, or null when it follows the device.
+  Locale? get locale => _appLanguage.locale;
 
   /// The model the user selected, kept as its [ModelSpec.id].
   String get modelId => _modelId;
@@ -36,6 +46,7 @@ class SettingsController extends ChangeNotifier {
       orElse: () => ThemeMode.system,
     );
     _targetLanguage = TargetLanguage.fromName(_prefs.getString(_targetLanguageKey));
+    _appLanguage = AppLanguage.fromCode(_prefs.getString(_appLanguageKey));
     _modelId = ModelCatalog.resolve(_prefs.getString(_modelIdKey)).id;
   }
 
@@ -50,6 +61,13 @@ class SettingsController extends ChangeNotifier {
     if (value == _targetLanguage) return;
     _targetLanguage = value;
     unawaited(_prefs.setString(_targetLanguageKey, value.name));
+    notifyListeners();
+  }
+
+  set appLanguage(AppLanguage value) {
+    if (value == _appLanguage) return;
+    _appLanguage = value;
+    unawaited(_prefs.setString(_appLanguageKey, value.code ?? 'system'));
     notifyListeners();
   }
 

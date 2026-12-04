@@ -2,9 +2,26 @@ import 'package:llamadart/llamadart.dart';
 
 enum ChatRole { user, assistant }
 
+/// Why a reply reports a failure instead of model output.
+enum ChatFailure {
+  /// The reply holds model output or a backend error message.
+  none,
+
+  /// No model was loaded, so the request never reached one.
+  modelNotReady,
+
+  /// The model finished without producing any text.
+  emptyReply,
+}
+
 /// One message of the conversation shown on the chat page.
 class ChatMessage {
-  ChatMessage({required this.role, this.text = '', this.failed = false});
+  ChatMessage({
+    required this.role,
+    this.text = '',
+    this.failed = false,
+    this.failure = ChatFailure.none,
+  });
 
   final ChatRole role;
   String text;
@@ -12,11 +29,19 @@ class ChatMessage {
   /// Whether this reply reports a failure instead of model output. A failed
   /// reply, and the question it answers, are left out of later prompts.
   bool failed;
+
+  /// Why the reply failed, so the page can say it in the interface language.
+  /// [ChatFailure.none] means [text] itself is shown.
+  ChatFailure failure;
 }
 
+/// The assistant's role. Written in English so the model answers in whatever
+/// language the user writes, rather than being biased towards Chinese by the
+/// prompt itself.
 const String chatSystemPrompt =
-    '你是 LocTrans 的聊天助手，一个运行在用户设备上的本地小型语言模型。'
-    '回答要简洁、友好、准确，并使用与用户相同的语言。';
+    "You are LocTrans's chat assistant, a small local language model running on "
+    'the user\'s device. Answer concisely, friendly and accurately, and use the '
+    'same language as the user.';
 
 const GenerationParams chatParams = GenerationParams(
   maxTokens: 768,

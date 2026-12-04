@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loctrans/app.dart';
 import 'package:loctrans/app_services.dart';
+import 'package:loctrans/core/app_language.dart';
 import 'package:loctrans/core/model_service.dart';
 import 'package:loctrans/core/model_spec.dart';
+import 'package:loctrans/core/page_navigation.dart';
 import 'package:loctrans/core/settings_controller.dart';
 import 'package:loctrans/pages/chat_page.dart';
 import 'package:loctrans/pages/settings_page.dart';
@@ -89,7 +91,9 @@ void main() {
   late AppServices services;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    // The tests read the interface in Chinese; the app otherwise follows the
+    // device language, which is English in the test binding.
+    SharedPreferences.setMockInitialValues({'appLanguage': 'zh'});
     engine = FakeEngine();
     manager = FakeDownloadManager();
     services = AppServices(
@@ -267,6 +271,51 @@ void main() {
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.themeMode, ThemeMode.dark);
     expect(services.settings.themeMode, ThemeMode.dark);
+  });
+
+  testWidgets('switches the interface language from settings and remembers it', (tester) async {
+    useTallWindow(tester);
+    await startApp(tester);
+
+    await tester.tap(navDestination('设置'));
+    await settle(tester);
+    expect(onSettings(find.text('简体中文')), findsOneWidget);
+
+    await tester.tap(onSettings(find.byIcon(Icons.language_rounded)));
+    await settle(tester);
+    expect(find.text('English'), findsOneWidget);
+
+    await tester.tap(find.text('English'));
+    await settle(tester);
+
+    expect(services.settings.appLanguage, AppLanguage.english);
+    expect((await SharedPreferences.getInstance()).getString('appLanguage'), 'en');
+    // The whole interface, navigation included, follows the choice.
+    expect(navDestination('Settings'), findsOneWidget);
+    expect(onSettings(find.text('Language')), findsOneWidget);
+  });
+
+  testWidgets('lays out every language without overflowing', (tester) async {
+    useTallWindow(tester);
+    withDownloadedModel();
+    await startApp(tester);
+
+    for (final language in AppLanguage.values) {
+      services.settings.appLanguage = language;
+      await settle(tester);
+      expect(tester.takeException(), isNull, reason: 'translate page, ${language.name}');
+
+      services.pages.show(PageNavigation.chat);
+      await settle(tester);
+      expect(tester.takeException(), isNull, reason: 'chat page, ${language.name}');
+
+      services.pages.show(PageNavigation.settings);
+      await settle(tester);
+      expect(tester.takeException(), isNull, reason: 'settings page, ${language.name}');
+
+      services.pages.show(PageNavigation.translate);
+      await settle(tester);
+    }
   });
 
   testWidgets('moves the pages to a rail on a wide window', (tester) async {

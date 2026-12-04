@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:loctrans/l10n/app_localizations.dart';
 import 'package:loctrans/theme.dart';
 import 'package:loctrans/widgets/dictionary_text.dart';
 
@@ -98,6 +99,8 @@ n.
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: DictionaryText(entry: parseDictionaryEntry(_entry)!),
           ),

@@ -16,15 +16,6 @@ String formatBytes(int bytes) {
 /// Formats a speed in bytes per second, as "6.2 MB/s".
 String formatSpeed(double bytesPerSecond) => '${formatBytes(bytesPerSecond.round())}/s';
 
-/// Formats a remaining time as "40秒" or "1分20秒".
-String formatRemaining(Duration remaining) {
-  final seconds = remaining.inSeconds;
-  if (seconds < 60) return '$seconds秒';
-  final minutes = seconds ~/ 60;
-  final rest = seconds % 60;
-  return rest == 0 ? '$minutes分' : '$minutes分$rest秒';
-}
-
 /// Estimates a download speed from byte counts, averaged over the last
 /// [window] so a single burst does not make the number jump.
 class SpeedMeter {

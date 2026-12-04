@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
+
 /// One meaning of a dictionary entry, with its bilingual example.
 class DictionarySense {
   const DictionarySense({
@@ -272,6 +274,7 @@ class _SenseView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
     final example = sense.example;
     final exampleTranslation = sense.exampleTranslation;
     final muted = TextStyle(
@@ -328,10 +331,14 @@ class _SenseView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (example != null)
-                      _ExampleLine(label: '例', text: example, style: muted),
+                      _ExampleLine(
+                        label: l10n.dictionaryExample,
+                        text: example,
+                        style: muted,
+                      ),
                     if (exampleTranslation != null)
                       _ExampleLine(
-                        label: '译',
+                        label: l10n.dictionaryTranslation,
                         text: exampleTranslation,
                         style: muted.copyWith(
                           color: scheme.onSurfaceVariant.withValues(
@@ -366,7 +373,7 @@ class _ExampleLine extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 18,
+          width: 36,
           child: Text(label, style: style.copyWith(fontSize: 12.5)),
         ),
         Expanded(child: Text(text, style: style)),

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../app_services.dart';
 import '../core/chat_controller.dart';
 import '../core/chat_history.dart';
+import '../l10n/app_localizations.dart';
 import '../widgets/model_banner.dart';
 import '../widgets/page_frame.dart';
 import '../widgets/streaming_text.dart';
@@ -82,7 +83,9 @@ class _ChatPageState extends State<ChatPage> {
   Future<void> _copy(String text) async {
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已复制')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).actionCopied)),
+    );
   }
 
   @override
@@ -183,19 +186,20 @@ class _ChatHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
       child: Row(
         children: [
           Text(
-            '对话',
+            l10n.chatTitle,
             style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
           const Spacer(),
           TextButton.icon(
             onPressed: enabled ? onNewConversation : null,
             icon: const Icon(Icons.restart_alt_rounded, size: 17),
-            label: const Text('新对话'),
+            label: Text(l10n.actionNewChat),
           ),
         ],
       ),
@@ -210,17 +214,17 @@ class _EmptyState extends StatelessWidget {
 
   final ValueChanged<String> onSuggestion;
 
-  static const suggestions = [
-    '用一句话介绍一下你自己',
-    '用通俗的话解释什么是机器学习',
-    '推荐三本科幻小说',
-    '写一首关于秋天的小诗',
-  ];
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
+    final suggestions = [
+      l10n.chatSuggestion1,
+      l10n.chatSuggestion2,
+      l10n.chatSuggestion3,
+      l10n.chatSuggestion4,
+    ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Column(
@@ -240,10 +244,10 @@ class _EmptyState extends StatelessWidget {
             child: Icon(Icons.forum_rounded, size: 36, color: scheme.onPrimary),
           ),
           const SizedBox(height: 20),
-          Text('和本地模型聊两句', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+          Text(l10n.chatEmptyTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           Text(
-            '对话只在设备上进行，不需要联网',
+            l10n.chatEmptySubtitle,
             style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 28),
@@ -295,8 +299,14 @@ class _MessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
     final fromUser = message.role == ChatRole.user;
     final failed = message.failed;
+    final text = switch (message.failure) {
+      ChatFailure.modelNotReady => l10n.chatNotReady,
+      ChatFailure.emptyReply => l10n.chatEmptyReply,
+      ChatFailure.none => message.text,
+    };
     final background = failed
         ? scheme.errorContainer
         : fromUser
@@ -314,7 +324,6 @@ class _MessageBubble extends StatelessWidget {
       bottomRight: Radius.circular(fromUser ? 6 : 18),
     );
 
-    final text = message.text;
     final Widget content;
     if (text.isEmpty && active) {
       content = const ThinkingDots();
@@ -355,7 +364,7 @@ class _MessageBubble extends StatelessWidget {
       ),
     );
     // Tooltips appear on hover on desktop only.
-    if (desktop && canCopy) bubble = Tooltip(message: '点击复制', child: bubble);
+    if (desktop && canCopy) bubble = Tooltip(message: l10n.chatCopyTooltip, child: bubble);
 
     return Row(
       mainAxisAlignment: fromUser ? MainAxisAlignment.end : MainAxisAlignment.start,
@@ -435,6 +444,7 @@ class _Composer extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
     final border = scheme.outlineVariant.withValues(alpha: 0.6);
     final style = theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurface, height: 1.45);
     final canSend = enabled && !generating && controller.text.trim().isNotEmpty;
@@ -463,7 +473,7 @@ class _Composer extends StatelessWidget {
                   style: style,
                   textAlignVertical: TextAlignVertical.center,
                   decoration: InputDecoration(
-                    hintText: '给本地模型发个消息…',
+                    hintText: l10n.chatInputHint,
                     // Same metrics as the typed text, so the hint sits on the
                     // same line and the field keeps one height.
                     hintStyle: style?.copyWith(
@@ -488,12 +498,12 @@ class _Composer extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(4, 5, 6, 5),
               child: generating
                   ? IconButton.filled(
-                      tooltip: '停止生成',
+                      tooltip: l10n.chatStopTooltip,
                       onPressed: onStop,
                       icon: const Icon(Icons.stop_rounded),
                     )
                   : IconButton.filled(
-                      tooltip: '发送',
+                      tooltip: l10n.actionSend,
                       onPressed: canSend ? onSend : null,
                       icon: const Icon(Icons.arrow_upward_rounded),
                     ),

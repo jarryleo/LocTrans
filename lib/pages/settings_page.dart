@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../app_services.dart';
+import '../core/app_language.dart';
 import '../core/format.dart';
 import '../core/model_service.dart';
 import '../core/model_spec.dart';
 import '../core/page_navigation.dart';
 import '../core/settings_controller.dart';
+import '../l10n/app_localizations.dart';
 import '../widgets/page_frame.dart';
 
 /// Settings: which model runs, and how the app looks.
@@ -52,7 +54,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final switched = await _services.selectModel(spec);
     if (switched || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('正在生成回复，请稍后再切换模型')),
+      SnackBar(content: Text(AppLocalizations.of(context).switchModelBusy)),
     );
   }
 
@@ -66,17 +68,23 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _confirmRemove(ModelSpec spec) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('删除模型文件？'),
+        title: Text(l10n.removeModelTitle),
         content: Text(
-          '将删除 ${spec.displayName} 的模型文件（${formatBytes(spec.sizeBytes)}），'
-          '之后需要时再下载。',
+          l10n.removeModelBody(spec.displayName, formatBytes(spec.sizeBytes)),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('删除')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.actionCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.actionDelete),
+          ),
         ],
       ),
     );
@@ -84,13 +92,51 @@ class _SettingsPageState extends State<SettingsPage> {
     await _services.model.removeModel(spec);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('已删除 ${spec.displayName} 的模型文件')),
+      SnackBar(content: Text(l10n.removeModelDone(spec.displayName))),
     );
+  }
+
+  /// Lets the user pick the interface language, or follow the device.
+  Future<void> _pickLanguage() async {
+    final selected = await showDialog<AppLanguage>(
+      context: context,
+      builder: (context) {
+        final dialogL10n = AppLocalizations.of(context);
+        return SimpleDialog(
+          title: Text(dialogL10n.settingsLanguage),
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 420, maxWidth: 320),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final language in AppLanguage.values)
+                      _LanguageOption(
+                        language: language,
+                        label: language == AppLanguage.system
+                            ? dialogL10n.languageSystem
+                            : language.nativeName,
+                        selected: _services.settings.appLanguage == language,
+                        onTap: () => Navigator.pop(context, language),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+    if (selected != null && mounted) {
+      _services.settings.appLanguage = selected;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return ContentColumn(
       maxWidth: 680,
       builder: (context, _) => ListenableBuilder(
@@ -101,26 +147,38 @@ class _SettingsPageState extends State<SettingsPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
               child: Text(
-                '设置',
+                l10n.settingsTitle,
                 style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
             const SizedBox(height: 18),
-            const _SectionHeader(title: '外观', subtitle: '选择界面配色，切换后立即生效'),
+            _SectionHeader(
+              title: l10n.settingsAppearance,
+              subtitle: l10n.settingsAppearanceSubtitle,
+            ),
             const SizedBox(height: 10),
             _AppearanceCard(settings: _services.settings),
             const SizedBox(height: 26),
-            _SectionHeader(title: '本地模型', subtitle: _storageSummary()),
+            _SectionHeader(
+              title: l10n.settingsLanguage,
+              subtitle: l10n.settingsLanguageSubtitle,
+            ),
+            const SizedBox(height: 10),
+            _LanguageCard(
+              language: _services.settings.appLanguage,
+              onTap: _pickLanguage,
+            ),
+            const SizedBox(height: 26),
+            _SectionHeader(title: l10n.settingsModels, subtitle: _storageSummary(l10n)),
             const SizedBox(height: 10),
             for (final spec in ModelCatalog.bySize) ...[
-              _buildModelCard(context, spec),
+              _buildModelCard(context, spec, l10n),
               const SizedBox(height: 12),
             ],
             Padding(
               padding: const EdgeInsets.fromLTRB(6, 2, 6, 0),
               child: Text(
-                '切换模型会先释放当前模型占用的内存，之后在下次翻译或对话时加载。'
-                '模型文件保存在本机，下载完成后即可离线使用。',
+                l10n.settingsModelsNote,
                 style: TextStyle(fontSize: 12.5, height: 1.5, color: theme.colorScheme.onSurfaceVariant),
               ),
             ),
@@ -130,15 +188,15 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  String _storageSummary() {
+  String _storageSummary(AppLocalizations l10n) {
     final model = _services.model;
     final installed = ModelCatalog.models.where(model.isInstalled).toList();
-    if (installed.isEmpty) return '还没有下载任何模型，先选一个再下载';
+    if (installed.isEmpty) return l10n.settingsNoModels;
     final bytes = installed.fold<int>(0, (sum, spec) => sum + spec.sizeBytes);
-    return '已下载 ${installed.length} 个，占用约 ${formatBytes(bytes)}';
+    return l10n.settingsModelsInstalled(installed.length, formatBytes(bytes));
   }
 
-  Widget _buildModelCard(BuildContext context, ModelSpec spec) {
+  Widget _buildModelCard(BuildContext context, ModelSpec spec, AppLocalizations l10n) {
     final model = _services.model;
     final selected = model.model.id == spec.id;
     final installed = model.isInstalled(spec);
@@ -155,36 +213,38 @@ class _SettingsPageState extends State<SettingsPage> {
       onCancel: model.cancelDownload,
       onRedownload: model.redownload,
       onRemove: () => _confirmRemove(spec),
-      state: selected ? _stateOf(model) : null,
+      state: selected ? _stateOf(model, l10n) : null,
     );
   }
 
   /// The live status of the selected model, or null for another model.
-  _ModelState? _stateOf(ModelService model) {
+  _ModelState? _stateOf(ModelService model, AppLocalizations l10n) {
     switch (model.phase) {
       case ModelPhase.checking:
-        return const _ModelState('正在检查本地文件…');
+        return _ModelState(l10n.stateChecking);
       case ModelPhase.missing:
-        return const _ModelState('尚未下载', downloadable: true);
+        return _ModelState(l10n.stateMissing, downloadable: true);
       case ModelPhase.downloading:
         return _ModelState(
-          model.isVerifying ? '正在校验文件完整性…' : '正在下载 · ${_downloadDetail(model)}',
+          model.isVerifying
+              ? l10n.stateVerifying
+              : l10n.stateDownloading(_downloadDetail(model)),
           progress: model.downloadProgress,
           downloading: true,
         );
       case ModelPhase.loading:
-        return const _ModelState('正在加载到内存…', progress: null, loading: true);
+        return _ModelState(l10n.stateLoading, progress: null, loading: true);
       case ModelPhase.available:
-        return const _ModelState('已下载，首次使用时加载到内存');
+        return _ModelState(l10n.stateAvailable);
       case ModelPhase.ready:
         return _ModelState(
-          model.usesCpuFallback ? '已加载到内存 · 显卡显存不足，改用 CPU 运行' : '已加载到内存',
+          model.usesCpuFallback ? l10n.stateReadyCpu : l10n.stateReady,
           ready: true,
         );
       case ModelPhase.failed:
-        final prefix = model.hasModel ? '模型加载失败' : '模型下载失败';
+        final prefix = model.hasModel ? l10n.stateLoadFailed : l10n.stateDownloadFailed;
         return _ModelState(
-          '$prefix：${model.errorMessage ?? '未知错误'}',
+          l10n.stateErrorDetail(prefix, model.errorMessage ?? l10n.stateUnknownError),
           failed: true,
           hasModel: model.hasModel,
         );
@@ -202,6 +262,20 @@ class _SettingsPageState extends State<SettingsPage> {
     if (speed != null && speed > 0) parts.add(formatSpeed(speed));
     return parts.join(' · ');
   }
+}
+
+/// The catalog's one-line description in the interface language.
+///
+/// The spec's own summary is Chinese, so it is only the fallback for a model
+/// added to the catalog without a translated description.
+String _modelSummaryFor(AppLocalizations l10n, ModelSpec spec) {
+  if (spec.id == ModelCatalog.qwen3_5_0_8b.id) return l10n.modelSummaryQwen08b;
+  if (spec.id == ModelCatalog.minicpm5_1b.id) return l10n.modelSummaryMinicpm1b;
+  if (spec.id == ModelCatalog.qwen3_5_2b.id) return l10n.modelSummaryQwen2b;
+  if (spec.id == ModelCatalog.hyMt3Small.id) return l10n.modelSummaryHymt;
+  if (spec.id == ModelCatalog.minicpm5_2b.id) return l10n.modelSummaryMinicpm2b;
+  if (spec.id == ModelCatalog.gemma4E2b.id) return l10n.modelSummaryGemma;
+  return spec.summary;
 }
 
 /// What the selected model is doing right now.
@@ -236,19 +310,24 @@ class _AppearanceCard extends StatelessWidget {
 
   final SettingsController settings;
 
-  static const _options = [
-    (ThemeMode.system, Icons.brightness_auto_rounded, '跟随系统', '跟随系统的浅色或深色设置'),
-    (ThemeMode.light, Icons.light_mode_rounded, '浅色', '始终使用浅色界面'),
-    (ThemeMode.dark, Icons.dark_mode_rounded, '深色', '始终使用深色界面'),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
+    final options = [
+      (
+        ThemeMode.system,
+        Icons.brightness_auto_rounded,
+        l10n.themeFollowSystem,
+        l10n.themeFollowSystemSubtitle,
+      ),
+      (ThemeMode.light, Icons.light_mode_rounded, l10n.themeLight, l10n.themeLightSubtitle),
+      (ThemeMode.dark, Icons.dark_mode_rounded, l10n.themeDark, l10n.themeDarkSubtitle),
+    ];
     return Card(
       child: Column(
         children: [
-          for (final (index, option) in _options.indexed) ...[
+          for (final (index, option) in options.indexed) ...[
             if (index > 0) const Divider(indent: 56),
             InkWell(
               onTap: () => settings.themeMode = option.$1,
@@ -292,6 +371,83 @@ class _AppearanceCard extends StatelessWidget {
   }
 }
 
+/// The chosen interface language, with a way to change it.
+class _LanguageCard extends StatelessWidget {
+  const _LanguageCard({required this.language, required this.onTap});
+
+  final AppLanguage language;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
+    final name = language == AppLanguage.system ? l10n.languageSystem : language.nativeName;
+    return Card(
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 15, 18, 15),
+          child: Row(
+            children: [
+              Icon(Icons.language_rounded, size: 21, color: scheme.onSurfaceVariant),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  name,
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                ),
+              ),
+              Icon(Icons.unfold_more_rounded, size: 18, color: scheme.onSurfaceVariant),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One row of the language dialog.
+class _LanguageOption extends StatelessWidget {
+  const _LanguageOption({
+    required this.language,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final AppLanguage language;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 28,
+                child: selected
+                    ? Icon(Icons.check_rounded, size: 20, color: scheme.primary)
+                    : null,
+              ),
+              Expanded(child: Text(label, style: const TextStyle(fontSize: 15))),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ModelCard extends StatelessWidget {
   const _ModelCard({
     required this.spec,
@@ -327,6 +483,7 @@ class _ModelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
     final status = state;
 
     return Card(
@@ -367,12 +524,12 @@ class _ModelCard extends StatelessWidget {
                             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                           ),
                           _Tag('${spec.parameterSize} · ${spec.quantization}'),
-                          _Tag('约 ${formatBytes(spec.sizeBytes)}'),
-                          if (selected) _Tag('使用中', accent: true),
+                          _Tag(l10n.modelApproxSize(formatBytes(spec.sizeBytes))),
+                          if (selected) _Tag(l10n.modelInUse, accent: true),
                         ],
                       ),
                       Text(
-                        spec.summary,
+                        _modelSummaryFor(l10n, spec),
                         style: TextStyle(fontSize: 12.5, height: 1.45, color: scheme.onSurfaceVariant),
                       ),
                     ],
@@ -382,11 +539,11 @@ class _ModelCard extends StatelessWidget {
                 if (!selected)
                   TextButton(
                     onPressed: canSwitch ? onSelect : null,
-                    child: const Text('切换'),
+                    child: Text(l10n.actionSwitch),
                   ),
                 if (installed)
                   IconButton(
-                    tooltip: '删除已下载的模型文件',
+                    tooltip: l10n.removeModelTooltip,
                     onPressed: canRemove ? onRemove : null,
                     icon: const Icon(Icons.delete_outline_rounded, size: 20),
                     color: scheme.onSurfaceVariant,
@@ -431,6 +588,7 @@ class _StatusLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
     final failed = status.failed;
     final accent = failed ? scheme.error : scheme.primary;
 
@@ -447,18 +605,18 @@ class _StatusLine extends StatelessWidget {
 
     final actions = <Widget>[];
     if (status.failed) {
-      actions.add(FilledButton(onPressed: onRetry, child: const Text('重试')));
+      actions.add(FilledButton(onPressed: onRetry, child: Text(l10n.actionRetry)));
       if (status.hasModel) {
-        actions.add(TextButton(onPressed: onRedownload, child: const Text('重新下载')));
+        actions.add(TextButton(onPressed: onRedownload, child: Text(l10n.actionRedownload)));
       }
     } else if (status.downloading) {
-      actions.add(TextButton(onPressed: onCancel, child: const Text('取消')));
+      actions.add(TextButton(onPressed: onCancel, child: Text(l10n.actionCancel)));
     } else if (status.downloadable) {
       actions.add(
         FilledButton.icon(
           onPressed: onDownload,
           icon: const Icon(Icons.download_rounded, size: 18),
-          label: const Text('下载'),
+          label: Text(l10n.actionDownload),
         ),
       );
     }

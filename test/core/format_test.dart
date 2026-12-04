@@ -20,14 +20,6 @@ void main() {
     });
   });
 
-  group('formatRemaining', () {
-    test('formats a remaining time', () {
-      expect(formatRemaining(const Duration(seconds: 45)), '45秒');
-      expect(formatRemaining(const Duration(seconds: 80)), '1分20秒');
-      expect(formatRemaining(const Duration(minutes: 2)), '2分');
-    });
-  });
-
   group('SpeedMeter', () {
     var elapsed = Duration.zero;
     late SpeedMeter meter;

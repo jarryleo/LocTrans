@@ -66,9 +66,15 @@ class ChatController extends ChangeNotifier with ThrottledNotifications {
     notifyNow();
 
     if (!await _model.ensureLoaded()) {
-      reply
-        ..failed = true
-        ..text = _model.errorMessage ?? '模型未就绪';
+      reply.failed = true;
+      final message = _model.errorMessage;
+      if (message == null || message.isEmpty) {
+        // No model to ask: the page says why, in the interface language.
+        reply.failure = ChatFailure.modelNotReady;
+      } else {
+        // A load failure keeps the backend's own description.
+        reply.text = message;
+      }
       notifyNow();
       return;
     }
@@ -104,7 +110,8 @@ class ChatController extends ChangeNotifier with ThrottledNotifications {
       } else {
         reply
           ..failed = true
-          ..text = '模型没有返回内容';
+          ..failure = ChatFailure.emptyReply
+          ..text = '';
       }
     }
     notifyNow();

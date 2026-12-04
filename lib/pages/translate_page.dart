@@ -8,6 +8,7 @@ import '../core/model_service.dart';
 import '../core/settings_controller.dart';
 import '../core/translate_controller.dart';
 import '../core/translator.dart';
+import '../l10n/app_localizations.dart';
 import '../widgets/dictionary_text.dart';
 import '../widgets/language_menu.dart';
 import '../widgets/model_banner.dart';
@@ -137,13 +138,10 @@ class _SourceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
     final label = theme.textTheme.labelLarge?.copyWith(
       fontWeight: FontWeight.w600,
       color: scheme.onSurfaceVariant,
-    );
-    final action = TextButton.styleFrom(
-      visualDensity: VisualDensity.compact,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
     );
     return Card(
       child: Column(
@@ -155,19 +153,18 @@ class _SourceCard extends StatelessWidget {
               children: [
                 Icon(Icons.edit_outlined, size: 16, color: scheme.primary),
                 const SizedBox(width: 8),
-                Text('原文', style: label),
-                const Spacer(),
-                TextButton.icon(
+                Expanded(child: Text(l10n.translateSourceLabel, style: label)),
+                IconButton(
+                  tooltip: l10n.actionPaste,
+                  visualDensity: VisualDensity.compact,
                   onPressed: enabled ? onPaste : null,
-                  style: action,
-                  icon: Icon(Icons.content_paste_rounded, size: 16, color: scheme.onSurfaceVariant),
-                  label: const Text('粘贴'),
+                  icon: Icon(Icons.content_paste_rounded, size: 17, color: scheme.onSurfaceVariant),
                 ),
-                TextButton.icon(
+                IconButton(
+                  tooltip: l10n.actionClear,
+                  visualDensity: VisualDensity.compact,
                   onPressed: enabled && controller.text.isNotEmpty ? controller.clear : null,
-                  style: action,
-                  icon: Icon(Icons.delete_outline_rounded, size: 16, color: scheme.onSurfaceVariant),
-                  label: const Text('清空'),
+                  icon: Icon(Icons.delete_outline_rounded, size: 17, color: scheme.onSurfaceVariant),
                 ),
               ],
             ),
@@ -186,7 +183,7 @@ class _SourceCard extends StatelessWidget {
               textInputAction: TextInputAction.newline,
               style: TextStyle(fontSize: 16.5, height: 1.55, color: scheme.onSurface),
               decoration: InputDecoration(
-                hintText: '输入要翻译的文本…',
+                hintText: l10n.translateInputHint,
                 hintStyle: TextStyle(color: scheme.onSurfaceVariant.withValues(alpha: 0.6)),
                 isDense: true,
                 contentPadding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
@@ -232,7 +229,8 @@ class _Controls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final hint = _hint();
+    final l10n = AppLocalizations.of(context);
+    final hint = _hint(l10n);
     return SizedBox(
       height: _bandHeight,
       child: Stack(
@@ -257,7 +255,7 @@ class _Controls extends StatelessWidget {
                         child: child,
                       ),
                     ),
-                    child: _button(),
+                    child: _button(l10n),
                   ),
                 ],
               ),
@@ -288,7 +286,7 @@ class _Controls extends StatelessWidget {
     );
   }
 
-  Widget _button() {
+  Widget _button(AppLocalizations l10n) {
     if (translate.isTranslating) {
       if (model.phase == ModelPhase.loading) {
         return FilledButton.icon(
@@ -299,14 +297,14 @@ class _Controls extends StatelessWidget {
             height: 16,
             child: CircularProgressIndicator(strokeWidth: 2),
           ),
-          label: const Text('加载模型中…'),
+          label: Text(l10n.translatingLoading),
         );
       }
       return OutlinedButton.icon(
         key: const ValueKey('stop'),
         onPressed: translate.stop,
         icon: const Icon(Icons.stop_rounded, size: 18),
-        label: const Text('停止'),
+        label: Text(l10n.actionStop),
       );
     }
     final enabled = hasText && model.phase.canLoad && !model.isGenerating;
@@ -314,23 +312,23 @@ class _Controls extends StatelessWidget {
       key: const ValueKey('translate'),
       onPressed: enabled ? onTranslate : null,
       icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-      label: const Text('翻译'),
+      label: Text(l10n.translateAction),
     );
   }
 
-  String? _hint() {
+  String? _hint(AppLocalizations l10n) {
     if (translate.isTranslating && model.phase == ModelPhase.loading) {
-      return '首次使用需要把模型加载到内存，请稍候…';
+      return l10n.hintFirstLoad;
     }
     if (target.autoSwitched) {
-      return word && hasText ? '检测到中文，将翻译成英语，并按词典给出释义' : '检测到中文，将翻译成英语';
+      return word && hasText ? l10n.hintAutoToEnglishWord : l10n.hintAutoToEnglish;
     }
     if (!translate.isTranslating && hasText && word) {
-      return '识别为单个词，将按词典给出读音、词性与双语例句';
+      return l10n.hintWordEntry;
     }
-    if (!translate.isTranslating && model.isGenerating) return '对话页正在生成回复，请稍候';
+    if (!translate.isTranslating && model.isGenerating) return l10n.hintChatBusy;
     if (!translate.isTranslating && model.phase == ModelPhase.available && hasText) {
-      return '首次翻译需要先加载模型，会多等一会儿';
+      return l10n.hintFirstTranslation;
     }
     return null;
   }
@@ -370,6 +368,7 @@ class _ResultCardState extends State<_ResultCard> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
     final translate = widget.translate;
     final text = translate.text;
     final streaming = translate.isTranslating && text.isNotEmpty;
@@ -413,7 +412,7 @@ class _ResultCardState extends State<_ResultCard> {
           children: [
             const ThinkingDots(),
             const SizedBox(height: 10),
-            Text('正在翻译…', style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
+            Text(l10n.translating, style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
           ],
         ),
       );
@@ -425,7 +424,7 @@ class _ResultCardState extends State<_ResultCard> {
             Icon(Icons.article_outlined, size: 30, color: scheme.outlineVariant),
             const SizedBox(height: 10),
             Text(
-              '译文会显示在这里',
+              l10n.resultEmpty,
               style: TextStyle(fontSize: 13.5, color: scheme.onSurfaceVariant.withValues(alpha: 0.7)),
             ),
           ],
@@ -447,7 +446,7 @@ class _ResultCardState extends State<_ResultCard> {
                   color: scheme.primary,
                 ),
                 const SizedBox(width: 8),
-                Text(translate.wordEntry ? '释义' : '译文', style: label),
+                Text(translate.wordEntry ? l10n.resultDefinition : l10n.resultTranslation, style: label),
                 const Spacer(),
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 180),
@@ -464,7 +463,7 @@ class _ResultCardState extends State<_ResultCard> {
                             _copied ? Icons.check_rounded : Icons.copy_all_rounded,
                             size: 16,
                           ),
-                          label: Text(_copied ? '已复制' : '复制'),
+                          label: Text(_copied ? l10n.actionCopied : l10n.actionCopy),
                         ),
                 ),
               ],
@@ -475,7 +474,7 @@ class _ResultCardState extends State<_ResultCard> {
               Padding(
                 padding: const EdgeInsets.only(top: 8, left: 2),
                 child: Text(
-                  '输出达到长度上限，译文可能不完整',
+                  l10n.truncatedNotice,
                   style: theme.textTheme.bodySmall?.copyWith(color: scheme.tertiary),
                 ),
               ),
@@ -495,9 +494,15 @@ class _ModelFootnote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
     final phase = model.phase;
     if (!phase.canLoad) return const SizedBox.shrink();
     final ready = phase == ModelPhase.ready;
+    final label = ready
+        ? (model.usesCpuFallback
+              ? l10n.modelLoadedCpu(model.displayName)
+              : l10n.modelLoaded(model.displayName))
+        : l10n.modelDownloaded(model.displayName);
     return Row(
       children: [
         Icon(
@@ -508,10 +513,7 @@ class _ModelFootnote extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            ready
-                ? '${model.displayName} 已加载到内存'
-                    '${model.usesCpuFallback ? '（显卡显存不足，改用 CPU）' : ''}'
-                : '${model.displayName} 已下载，点击翻译时才会加载到内存',
+            label,
             style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
           ),
         ),
@@ -519,7 +521,7 @@ class _ModelFootnote extends StatelessWidget {
           TextButton(
             onPressed: model.isGenerating ? null : model.unload,
             style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-            child: const Text('释放内存'),
+            child: Text(l10n.actionReleaseMemory),
           ),
       ],
     );
