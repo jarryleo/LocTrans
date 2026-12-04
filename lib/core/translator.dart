@@ -72,10 +72,10 @@ const GenerationParams translationParams = GenerationParams(
   penalty: 1,
 );
 
-/// A dictionary entry says more than a translation, so it gets more room and a
-/// little more freedom to recall senses.
+/// A dictionary entry says more than a translation but is still capped, so the
+/// token budget stays close to a sentence translation's.
 const GenerationParams wordEntryParams = GenerationParams(
-  maxTokens: 2048,
+  maxTokens: 1536,
   temp: 0.3,
   topP: 0.9,
   topK: 40,
@@ -131,39 +131,24 @@ List<LlamaChatMessage> translationMessages(String text, TargetLanguage target) =
 /// A worked entry sent before the user's word, to show the layout a small
 /// model cannot be talked into abstractly.
 class WordEntryExample {
-  const WordEntryExample({required this.word, required this.language, required this.entry});
+  const WordEntryExample({required this.word, required this.entry});
 
   /// The headword of the example.
   final String word;
-
-  /// Language the example's meanings are written in.
-  final String language;
 
   /// The example entry itself.
   final String entry;
 }
 
-const WordEntryExample _chineseEntryExample = WordEntryExample(
-  word: 'book',
-  language: 'Simplified Chinese',
-  entry: '''
-book /bʊk/
-
-n.
-1. 书；书籍
-例：She read a book on the train.
-译：她在火车上读了一本书。
-
-v.
-2. 预订
-例：We booked a table for two.
-译：我们订了一张两人的桌子。''',
-);
-
-const WordEntryExample _englishEntryExample = WordEntryExample(
-  word: '书',
-  language: 'English',
-  entry: '''
+/// Samples for a word written in Chinese: a Chinese headword, Chinese example
+/// sentences, and the meanings in each target language.
+///
+/// A sample in one language is what made the model answer a different target
+/// in that language, so the sample has to match both the word and the answer.
+const Map<TargetLanguage, WordEntryExample> _fromChinese = {
+  TargetLanguage.english: WordEntryExample(
+    word: '书',
+    entry: '''
 书 /shū/
 
 n.
@@ -175,43 +160,444 @@ v.
 2. write; write out
 例：他书写得很工整。
 译：He writes neatly.''',
-);
+  ),
+  TargetLanguage.japanese: WordEntryExample(
+    word: '书',
+    entry: '''
+书 /shū/
 
-/// The example that matches the direction, so the entry's language is shown
-/// rather than only described.
-WordEntryExample wordEntryExample(TargetLanguage target) =>
-    target == TargetLanguage.english ? _englishEntryExample : _chineseEntryExample;
+n.
+1. 本；書物
+例：她在火车上读了一本书。
+译：彼女は電車の中で本を読んだ。
+
+v.
+2. 書く；記す
+例：他书写得很工整。
+译：彼はとてもきれいな字を書く。''',
+  ),
+  TargetLanguage.korean: WordEntryExample(
+    word: '书',
+    entry: '''
+书 /shū/
+
+n.
+1. 책；서적
+例：她在火车上读了一本书。
+译：그녀는 기차에서 책을 한 권 읽었다.
+
+v.
+2. 쓰다；적다
+例：他书写得很工整。
+译：그는 글씨를 아주 깔끔하게 쓴다.''',
+  ),
+  TargetLanguage.french: WordEntryExample(
+    word: '书',
+    entry: '''
+书 /shū/
+
+n.
+1. livre；ouvrage
+例：她在火车上读了一本书。
+译：Elle a lu un livre dans le train.
+
+v.
+2. écrire；rédiger
+例：他书写得很工整。
+译：Il écrit très proprement.''',
+  ),
+  TargetLanguage.german: WordEntryExample(
+    word: '书',
+    entry: '''
+书 /shū/
+
+n.
+1. Buch；Werk
+例：她在火车上读了一本书。
+译：Sie las im Zug ein Buch.
+
+v.
+2. schreiben；verfassen
+例：他书写得很工整。
+译：Er schreibt sehr ordentlich.''',
+  ),
+  TargetLanguage.spanish: WordEntryExample(
+    word: '书',
+    entry: '''
+书 /shū/
+
+n.
+1. libro；obra
+例：她在火车上读了一本书。
+译：Ella leyó un libro en el tren.
+
+v.
+2. escribir；redactar
+例：他书写得很工整。
+译：Él escribe con mucha limpieza.''',
+  ),
+  TargetLanguage.portuguese: WordEntryExample(
+    word: '书',
+    entry: '''
+书 /shū/
+
+n.
+1. livro；obra
+例：她在火车上读了一本书。
+译：Ela leu um livro no trem.
+
+v.
+2. escrever；redigir
+例：他书写得很工整。
+译：Ele escreve com muita clareza.''',
+  ),
+  TargetLanguage.italian: WordEntryExample(
+    word: '书',
+    entry: '''
+书 /shū/
+
+n.
+1. libro；opera
+例：她在火车上读了一本书。
+译：Ha letto un libro sul treno.
+
+v.
+2. scrivere；redigere
+例：他书写得很工整。
+译：Scrive in modo molto ordinato.''',
+  ),
+  TargetLanguage.russian: WordEntryExample(
+    word: '书',
+    entry: '''
+书 /shū/
+
+n.
+1. книга；издание
+例：她在火车上读了一本书。
+译：Она читала книгу в поезде.
+
+v.
+2. писать；записывать
+例：他书写得很工整。
+译：Он пишет очень аккуратно.''',
+  ),
+  TargetLanguage.arabic: WordEntryExample(
+    word: '书',
+    entry: '''
+书 /shū/
+
+n.
+1. كتاب؛ مؤلَّف
+例：她在火车上读了一本书。
+译：قرأت كتابًا في القطار.
+
+v.
+2. يكتب؛ يدوّن
+例：他书写得很工整。
+译：يكتب بخط أنيق جدًا.''',
+  ),
+  TargetLanguage.thai: WordEntryExample(
+    word: '书',
+    entry: '''
+书 /shū/
+
+n.
+1. หนังสือ；ตำรา
+例：她在火车上读了一本书。
+译：เธออ่านหนังสือบนรถไฟ
+
+v.
+2. เขียน；จด
+例：他书写得很工整。
+译：เขาเขียนตัวหนังสือได้เรียบร้อยมาก''',
+  ),
+  TargetLanguage.vietnamese: WordEntryExample(
+    word: '书',
+    entry: '''
+书 /shū/
+
+n.
+1. sách；ấn phẩm
+例：她在火车上读了一本书。
+译：Cô ấy đọc một cuốn sách trên tàu.
+
+v.
+2. viết；ghi chép
+例：他书写得很工整。
+译：Anh ấy viết chữ rất gọn gàng.''',
+  ),
+  TargetLanguage.indonesian: WordEntryExample(
+    word: '书',
+    entry: '''
+书 /shū/
+
+n.
+1. buku；kitab
+例：她在火车上读了一本书。
+译：Dia membaca sebuah buku di kereta.
+
+v.
+2. menulis；mencatat
+例：他书写得很工整。
+译：Dia menulis dengan sangat rapi.''',
+  ),
+};
+
+/// Samples for a word in any other language: an English headword, English
+/// example sentences, and the meanings in each target language.
+///
+/// The word's own language cannot be known here, so English stands in for it;
+/// what matters is that the 译： lines are in the target, not in Chinese. The
+/// English target is the exception: its sample is French, because a sample whose
+/// 例： and 译： lines are both English teaches nothing about which is which, and
+/// the model then wrote the 译： line in Chinese.
+const Map<TargetLanguage, WordEntryExample> _fromOther = {
+  TargetLanguage.chinese: WordEntryExample(
+    word: 'book',
+    entry: '''
+book /bʊk/
+
+n.
+1. 书；书籍
+例：She read a book on the train.
+译：她在火车上读了一本书。
+
+v.
+2. 预订
+例：We booked a table for two.
+译：我们订了一张两人的桌子。''',
+  ),
+  TargetLanguage.english: WordEntryExample(
+    word: 'livre',
+    entry: '''
+livre /livʁ/
+
+n.
+1. book；volume
+例：Elle lit un livre dans le train.
+译：She is reading a book on the train.
+
+v.
+2. to book；to reserve
+例：Nous avons réservé une table pour deux.
+译：We booked a table for two.''',
+  ),
+  TargetLanguage.japanese: WordEntryExample(
+    word: 'book',
+    entry: '''
+book /bʊk/
+
+n.
+1. 本；書物
+例：She read a book on the train.
+译：彼女は電車の中で本を読んだ。
+
+v.
+2. 予約する
+例：We booked a table for two.
+译：私たちは二人用の席を予約した。''',
+  ),
+  TargetLanguage.korean: WordEntryExample(
+    word: 'book',
+    entry: '''
+book /bʊk/
+
+n.
+1. 책；서적
+例：She read a book on the train.
+译：그녀는 기차에서 책을 한 권 읽었다.
+
+v.
+2. 예약하다
+例：We booked a table for two.
+译：우리는 두 명을 위한 테이블을 예약했다.''',
+  ),
+  TargetLanguage.french: WordEntryExample(
+    word: 'book',
+    entry: '''
+book /bʊk/
+
+n.
+1. livre；ouvrage
+例：She read a book on the train.
+译：Elle a lu un livre dans le train.
+
+v.
+2. réserver
+例：We booked a table for two.
+译：Nous avons réservé une table pour deux.''',
+  ),
+  TargetLanguage.german: WordEntryExample(
+    word: 'book',
+    entry: '''
+book /bʊk/
+
+n.
+1. Buch；Werk
+例：She read a book on the train.
+译：Sie las im Zug ein Buch.
+
+v.
+2. buchen；reservieren
+例：We booked a table for two.
+译：Wir haben einen Tisch für zwei reserviert.''',
+  ),
+  TargetLanguage.spanish: WordEntryExample(
+    word: 'book',
+    entry: '''
+book /bʊk/
+
+n.
+1. libro；obra
+例：She read a book on the train.
+译：Ella leyó un libro en el tren.
+
+v.
+2. reservar
+例：We booked a table for two.
+译：Reservamos una mesa para dos.''',
+  ),
+  TargetLanguage.portuguese: WordEntryExample(
+    word: 'book',
+    entry: '''
+book /bʊk/
+
+n.
+1. livro；obra
+例：She read a book on the train.
+译：Ela leu um livro no trem.
+
+v.
+2. reservar
+例：We booked a table for two.
+译：Reservamos uma mesa para dois.''',
+  ),
+  TargetLanguage.italian: WordEntryExample(
+    word: 'book',
+    entry: '''
+book /bʊk/
+
+n.
+1. libro；opera
+例：She read a book on the train.
+译：Ha letto un libro sul treno.
+
+v.
+2. prenotare
+例：We booked a table for two.
+译：Abbiamo prenotato un tavolo per due.''',
+  ),
+  TargetLanguage.russian: WordEntryExample(
+    word: 'book',
+    entry: '''
+book /bʊk/
+
+n.
+1. книга；издание
+例：She read a book on the train.
+译：Она читала книгу в поезде.
+
+v.
+2. бронировать；заказывать
+例：We booked a table for two.
+译：Мы заказали столик на двоих.''',
+  ),
+  TargetLanguage.arabic: WordEntryExample(
+    word: 'book',
+    entry: '''
+book /bʊk/
+
+n.
+1. كتاب؛ مؤلَّف
+例：She read a book on the train.
+译：قرأت كتابًا في القطار.
+
+v.
+2. يحجز
+例：We booked a table for two.
+译：حجزنا طاولة لشخصين.''',
+  ),
+  TargetLanguage.thai: WordEntryExample(
+    word: 'book',
+    entry: '''
+book /bʊk/
+
+n.
+1. หนังสือ；ตำรา
+例：She read a book on the train.
+译：เธออ่านหนังสือบนรถไฟ
+
+v.
+2. จอง
+例：We booked a table for two.
+译：เราจองโต๊ะสำหรับสองคน''',
+  ),
+  TargetLanguage.vietnamese: WordEntryExample(
+    word: 'book',
+    entry: '''
+book /bʊk/
+
+n.
+1. sách；ấn phẩm
+例：She read a book on the train.
+译：Cô ấy đọc một cuốn sách trên tàu.
+
+v.
+2. đặt trước
+例：We booked a table for two.
+译：Chúng tôi đặt một bàn cho hai người.''',
+  ),
+  TargetLanguage.indonesian: WordEntryExample(
+    word: 'book',
+    entry: '''
+book /bʊk/
+
+n.
+1. buku；kitab
+例：She read a book on the train.
+译：Dia membaca sebuah buku di kereta.
+
+v.
+2. memesan
+例：We booked a table for two.
+译：Kami memesan meja untuk dua orang.''',
+  ),
+};
+
+/// The sample that matches both the word and the target, so the entry's
+/// language and the example sentence's language are shown, not described.
+WordEntryExample wordEntryExample(TargetLanguage target, {bool chineseSource = false}) {
+  if (chineseSource) {
+    return _fromChinese[target] ?? _fromChinese[TargetLanguage.english]!;
+  }
+  return _fromOther[target] ?? _fromChinese[target] ?? _fromChinese[TargetLanguage.english]!;
+}
 
 /// The system prompt for a dictionary entry of one word in [target].
 ///
 /// The layout it asks for is what `parseDictionaryEntry` reads back, so a
 /// change here has to be mirrored there.
-String wordEntryPrompt(TargetLanguage target, WordEntryExample example) {
+String wordEntryPrompt(TargetLanguage target) {
   final language = target.promptName;
-  return 'You are a dictionary entry writer. The user sends one word. Write '
-      'one dictionary entry for that word and nothing else: no greeting, no '
+  return 'You are a dictionary entry writer. The user sends one word. Answer '
+      'with one entry for that word and nothing else: no greeting, no '
       'explanation.\n'
       '\n'
-      'Write the meanings and the 译： lines in $language. The labels 例： and '
-      '译： stay in Chinese. The example in the conversation is written in '
-      '${example.language}: copy its shape and its line breaks, not its words.\n'
+      'Write the meanings and the 译： lines in $language, and never in Chinese '
+      'unless $language is Chinese. The labels 例： and 译： stay exactly as they '
+      'are.\n'
       '\n'
-      'Rules:\n'
-      '1. First line: the word exactly as the user wrote it, then its '
-      'pronunciation — IPA in slashes for English, pinyin with tone marks for '
-      'Chinese, romaji for Japanese, romanization for Korean, the usual '
-      'transliteration otherwise.\n'
-      '2. One block per part of speech, its abbreviation alone on a line: n. v. '
-      'adj. adv. prep. pron. num. art. int. phr. Use only the parts of speech '
-      'the word really has — usually one or two, never a list.\n'
-      '3. Number the meanings 1., 2., 3. … through the whole entry, one per '
-      'line, most common first, short glosses joined with "；", at most three '
-      'per block.\n'
-      '4. Under every meaning: a 例： line in the word\'s own language, then a '
-      '译： line in $language.\n'
-      '5. One blank line between blocks. No markdown, no bold, no quotes, no '
-      'extra text. Keep the entry under 350 words. Use the example only for its '
-      'shape: describe the user\'s word, never the example\'s word.';
+      'Use the example\'s layout: the word exactly as the user sent it, then its '
+      'pronunciation on line 1; one '
+      'block per part of speech with its abbreviation alone on a line; meanings '
+      'numbered 1., 2., 3. … through the whole entry; under every meaning a '
+      '例： line in the word\'s own language and a 译： line in $language.\n'
+      '\n'
+      'Only the parts of speech the word really has, two or three meanings per '
+      'block when it has them, one blank line between blocks, no markdown, no '
+      'quotes, under 300 words. The pronunciation is IPA in slashes, pinyin '
+      'with tone marks, romaji or the usual romanization. The example is only a '
+      'shape: describe the user\'s word, not the example\'s word.';
 }
 
 /// The messages sent for a dictionary entry of [word] in [target].
@@ -219,9 +605,9 @@ String wordEntryPrompt(TargetLanguage target, WordEntryExample example) {
 /// The example is a user turn and the entry it produced, so the model finishes
 /// the pattern instead of reading a description of it.
 List<LlamaChatMessage> wordEntryMessages(String word, TargetLanguage target) {
-  final example = wordEntryExample(target);
+  final example = wordEntryExample(target, chineseSource: detectScript(word) == Script.han);
   return [
-    LlamaChatMessage.fromText(role: LlamaChatRole.system, text: wordEntryPrompt(target, example)),
+    LlamaChatMessage.fromText(role: LlamaChatRole.system, text: wordEntryPrompt(target)),
     LlamaChatMessage.fromText(role: LlamaChatRole.user, text: example.word),
     LlamaChatMessage.fromText(role: LlamaChatRole.assistant, text: example.entry),
     LlamaChatMessage.fromText(role: LlamaChatRole.user, text: word),

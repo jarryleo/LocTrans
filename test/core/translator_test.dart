@@ -95,15 +95,47 @@ void main() {
     test('follows the direction with the example it shows', () {
       expect(wordEntryExample(TargetLanguage.chinese).word, 'book');
       expect(wordEntryExample(TargetLanguage.chinese).entry, contains('书；书籍'));
-      expect(wordEntryExample(TargetLanguage.english).word, '书');
-      expect(wordEntryExample(TargetLanguage.japanese).language, 'Simplified Chinese');
+      expect(wordEntryExample(TargetLanguage.english, chineseSource: true).word, '书');
+      expect(
+        wordEntryExample(TargetLanguage.english, chineseSource: true).entry,
+        contains('book; volume'),
+      );
+      // A word in another language is shown a sample where the 例： and 译： lines
+      // differ in language, which is what keeps the answer from coming back
+      // Chinese.
+      final other = wordEntryExample(TargetLanguage.english);
+      expect(other.word, 'livre');
+      expect(other.entry, contains('例：Elle lit un livre dans le train.'));
+      expect(other.entry, contains('译：She is reading a book on the train.'));
+    });
+
+    test('writes every example in the language it asks the answer in', () {
+      // A sample in another language is what made every target come back in
+      // Chinese, so each target's sample has to be its own.
+      expect(wordEntryExample(TargetLanguage.japanese).entry, contains('本；書物'));
+      expect(wordEntryExample(TargetLanguage.korean).entry, contains('책；서적'));
+      expect(wordEntryExample(TargetLanguage.french).entry, contains('livre；ouvrage'));
+      expect(wordEntryExample(TargetLanguage.german).entry, contains('Buch；Werk'));
+      expect(wordEntryExample(TargetLanguage.spanish).entry, contains('libro；obra'));
+      expect(wordEntryExample(TargetLanguage.italian).entry, contains('libro；opera'));
+      expect(wordEntryExample(TargetLanguage.russian).entry, contains('книга；издание'));
+      expect(wordEntryExample(TargetLanguage.vietnamese).entry, contains('sách；ấn phẩm'));
+      // The Chinese target still gets Chinese glosses from an English word.
+      expect(wordEntryExample(TargetLanguage.chinese).entry, contains('1. 书；书籍'));
+    });
+
+    test('matches the sample to the word\'s own language', () {
+      final fromChinese = wordEntryExample(TargetLanguage.japanese, chineseSource: true);
+      expect(fromChinese.word, '书');
+      expect(fromChinese.entry, contains('例：她在火车上读了一本书。'));
+
+      final fromEnglish = wordEntryExample(TargetLanguage.japanese, chineseSource: false);
+      expect(fromEnglish.word, 'book');
+      expect(fromEnglish.entry, contains('例：She read a book on the train.'));
     });
 
     test('keeps the entry labels Chinese whatever the target', () {
-      final prompt = wordEntryPrompt(
-        TargetLanguage.japanese,
-        wordEntryExample(TargetLanguage.japanese),
-      );
+      final prompt = wordEntryPrompt(TargetLanguage.japanese);
       expect(prompt, contains('Japanese'));
       expect(prompt, contains('例：'));
       expect(prompt, contains('IPA'));
@@ -111,10 +143,10 @@ void main() {
     });
 
     test('asks for pronunciation and parts of speech', () {
-      final prompt = wordEntryPrompt(TargetLanguage.chinese, wordEntryExample(TargetLanguage.chinese));
+      final prompt = wordEntryPrompt(TargetLanguage.chinese);
       expect(prompt, contains('pronunciation'));
       expect(prompt, contains('part of speech'));
-      expect(prompt, contains('Number the meanings'));
+      expect(prompt, contains('meanings numbered'));
     });
   });
 

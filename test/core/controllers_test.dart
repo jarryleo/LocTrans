@@ -94,6 +94,8 @@ void main() {
         'assistant',
         'user',
       ]);
+      // An English word is shown an English sample.
+      expect(engine.request![1].content, 'book');
       expect(engine.request!.last.content, 'Hello');
 
       engine.emit('Hello /ˈheləʊ/\n\nint.\n1. 你好\n例：Hello!\n译：你好！');

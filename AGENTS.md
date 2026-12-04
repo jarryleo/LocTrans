@@ -115,14 +115,21 @@ default `flutter`/`dart` on the upgraded 3.50.1 install.
 - **A single word gets a dictionary entry, not a sentence translation.** `translator.looksLikeWord`
   decides (one run of letters, no digits or punctuation, up to 4 Han characters / 24 letters),
   `wordEntryMessages` asks for a fixed layout — `word /pron/`, then one `n.`/`v.` block per part of
-  speech, numbered meanings (up to three parts of speech × three meanings), and a `例：`/`译：` pair
+  speech, numbered meanings (two or three per block), and a `例：`/`译：` pair
   under each — and `widgets/dictionary_text.dart` parses that layout back into rows. The prompt layout
   and `parseDictionaryEntry` are a pair: change one and the other. The messages carry a worked
   example turn (`wordEntryExample`) before the user's word on purpose: the 0.8B default ignores the
   layout when it is only described, and follows it when it can finish an example, so keep the sample
-  and keep its directions matched to the target. A reply that does not parse falls back to plain
-  `StreamingText`, and the result card labels a word request with the dictionary label
-  (`resultDefinition`) instead of the translation label (`resultTranslation`).
+  and match it on **both** directions — `_fromChinese` (Chinese headword, Chinese 例： lines) for a
+  Chinese word and `_fromOther` (English headword and 例： lines) otherwise, each with the meanings
+  and 译： lines in the target. A sample in one fixed language is what made every target come back
+  as Chinese; a sample in the target alone still leaves the example sentence in the wrong language.
+  The English target is the one exception: `_fromOther[english]` is a French sample, because an
+  all-English sample made the model write the 译： line in Chinese. Keep the prompt compact (three
+  paragraphs, ~320 tokens) because it is sent on every word. A reply
+  that does not parse falls back to plain `StreamingText`, and the result card labels a word request
+  with the dictionary label (`resultDefinition`) instead of the translation label
+  (`resultTranslation`).
 - **UI strings come from `lib/l10n/*.arb` through the generated `AppLocalizations`.** Add a key to
   the template `app_en.arb` (with placeholder metadata) and translate it in every other ARB, then
   run `flutter gen-l10n` (or `flutter pub get`). The generated `lib/l10n/app_localizations*.dart`

@@ -85,6 +85,25 @@ n.
       );
     });
 
+    test('merges a part of speech the model repeated in a second block', () {
+      final entry = parseDictionaryEntry('''
+run /rʌn/
+
+v.
+1. 跑
+例：He ran home.
+译：他跑回了家。
+
+v.
+2. 运行
+例：The engine runs well.
+译：这台发动机运转良好。
+''')!;
+      expect(entry.sections, hasLength(1));
+      expect(entry.sections.single.partOfSpeech, 'v.');
+      expect(entry.sections.single.senses.map((sense) => sense.number), ['1', '2']);
+    });
+
     test('gives up on text that is not an entry', () {
       expect(parseDictionaryEntry('你好。'), isNull);
       expect(parseDictionaryEntry(''), isNull);

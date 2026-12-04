@@ -160,21 +160,34 @@ DictionaryEntry? parseDictionaryEntry(String text) {
     }
   }
 
+  // A model may repeat a part of speech in a second block; show it once.
+  final merged = <_SectionBuilder>[];
+  for (final builder in sections) {
+    if (builder.senses.isEmpty) continue;
+    final at = builder.partOfSpeech.isEmpty
+        ? -1
+        : merged.indexWhere((section) => section.partOfSpeech == builder.partOfSpeech);
+    if (at >= 0) {
+      merged[at].senses.addAll(builder.senses);
+    } else {
+      merged.add(builder);
+    }
+  }
+
   final built = <DictionarySection>[
-    for (final builder in sections)
-      if (builder.senses.isNotEmpty)
-        DictionarySection(
-          partOfSpeech: builder.partOfSpeech,
-          senses: [
-            for (final sense in builder.senses)
-              DictionarySense(
-                number: sense.number,
-                gloss: sense.gloss,
-                example: sense.example,
-                exampleTranslation: sense.exampleTranslation,
-              ),
-          ],
-        ),
+    for (final builder in merged)
+      DictionarySection(
+        partOfSpeech: builder.partOfSpeech,
+        senses: [
+          for (final sense in builder.senses)
+            DictionarySense(
+              number: sense.number,
+              gloss: sense.gloss,
+              example: sense.example,
+              exampleTranslation: sense.exampleTranslation,
+            ),
+        ],
+      ),
   ];
   if (built.isEmpty) return null;
 
@@ -483,7 +496,8 @@ final RegExp _cjk = RegExp(
 /// side is written in a script that needs no spaces.
 String _join(String kept, String added) {
   if (kept.isEmpty) return added;
-  if (_cjk.hasMatch(kept[kept.length - 1]) || _cjk.hasMatch(added[0]))
+  if (_cjk.hasMatch(kept[kept.length - 1]) || _cjk.hasMatch(added[0])) {
     return '$kept$added';
+  }
   return '$kept $added';
 }
