@@ -92,9 +92,21 @@ class _ChatPageState extends State<ChatPage> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        ModelBanner(
-          model: widget.services.model,
-          onManage: widget.services.pages.showSettings,
+        // The banner card keeps the same measure as the conversation and
+        // clears the window edges, since its rounded border needs air.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: ContentColumn.maxContentWidth - 32,
+              ),
+              child: ModelBanner(
+                model: widget.services.model,
+                onManage: widget.services.pages.showSettings,
+              ),
+            ),
+          ),
         ),
         Expanded(
           child: Center(
